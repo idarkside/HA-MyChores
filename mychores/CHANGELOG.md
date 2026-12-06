@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- The web UI now uses port 28095 by default instead of 8095, which Music
+  Assistant already uses. If you set your own port under Network, it's kept.
+  Update any reverse proxy or bookmark that pointed at 8095.
+
 ## 0.3.0
 
 - Children can unlock their Windows PC from their dashboard, under the same

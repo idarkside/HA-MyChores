@@ -20,7 +20,10 @@ otherwise.
    add `https://github.com/idarkside/HA-MyChores`.
 3. **Install MyChores** from the list, then press **Start**. Turn on
    **Watchdog** so it's restarted if it ever stops.
-4. **Open the web UI** (**Open web UI**, or `http://<home-assistant>:8095`).
+4. **Open the web UI** (**Open web UI**, or `http://<home-assistant>:28095`).
+
+If it won't start because the port is already in use, another add-on has
+it. Pick another port under **Configuration > Network**, then start it again.
 
 ## First start
 
@@ -61,15 +64,15 @@ use **Extra time** or **Override** in MyChores rather than the entity.
 
 ## HTTPS (needed for phones)
 
-MyChores is served on a plain port (8095) and doesn't use Home Assistant's
+MyChores is served on a plain port (28095) and doesn't use Home Assistant's
 ingress. Phones need **HTTPS** to install it to the home screen and to receive
 notifications. Use a reverse proxy with a certificate:
 
 - **NGINX Proxy Manager add-on**: add a proxy host for your chosen name (for
-  example `chores.example.com`) pointing at `http://<home-assistant>:8095`,
+  example `chores.example.com`) pointing at `http://<home-assistant>:28095`,
   then request a Let's Encrypt certificate on its SSL tab.
 - **Cloudflared add-on** (Cloudflare Tunnel): add a public hostname that points
-  to `http://homeassistant:8095`. You don't need to open any port on your
+  to `http://homeassistant:28095`. You don't need to open any port on your
   router.
 - **Caddy, Traefik or your router's proxy** work the same way.
 
@@ -79,7 +82,7 @@ Whichever you use:
   notifications open the right place.
 - The proxy must send `X-Forwarded-Proto: https`; all of the above do. MyChores
   then marks its sign-in cookie as secure.
-- Don't forward port 8095 on your router. Only expose MyChores through the
+- Don't forward port 28095 on your router. Only expose MyChores through the
   HTTPS proxy.
 
 ## Phones and notifications

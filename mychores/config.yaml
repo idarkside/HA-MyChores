@@ -1,5 +1,5 @@
 name: MyChores
-version: "0.3.0"
+version: "0.3.1"
 slug: mychores
 description: Kids earn their Wi-Fi by doing chores. Needs the MariaDB add-on.
 url: https://github.com/idarkside/HA-MyChores
@@ -11,7 +11,7 @@ homeassistant_api: true
 services:
   - mysql:need
 ports:
-  3000/tcp: 8095
+  3000/tcp: 28095
 ports_description:
   3000/tcp: Web interface (put your own HTTPS in front of it)
 webui: http://[HOST]:[PORT:3000]

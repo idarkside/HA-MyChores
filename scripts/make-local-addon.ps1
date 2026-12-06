@@ -22,7 +22,7 @@ $config = Join-Path $out "config.yaml"
 $text = (Get-Content $config -Raw) `
   -replace '(?m)^name: MyChores$', 'name: MyChores (local build)' `
   -replace '(?m)^slug: mychores$', 'slug: mychores_dev' `
-  -replace '(?m)^  3000/tcp: 8095$', '  3000/tcp: 8096' `
+  -replace '(?m)^  3000/tcp: 28095$', '  3000/tcp: 28096' `
   -replace '(?m)^image: .*$', ''
 # UTF-8, no BOM, LF
 [IO.File]::WriteAllText($config, ($text -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding $false))
