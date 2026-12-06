@@ -15,12 +15,12 @@ import EntityPicker from "./EntityPicker";
 
 export interface UnifiWlan { id: string; name: string; enabled: boolean; hidden: boolean }
 
-type Edit = { user_id: number; name: string; username: string; dob: string; unifi_wlan_id: string; unifi_wlan_name: string; ha_entities: string[]; password: string };
+type Edit = { user_id: number; name: string; username: string; dob: string; unifi_wlan_id: string; unifi_wlan_name: string; ha_entities: string[]; vacuum_entity: string | null; password: string };
 
 const field = "grid gap-1.5";
 
 // openId: open this account's edit dialog (used by Overview's "Edit" menu item).
-export default function FamilySection({ controlMethod, wlans, openId, onOpened }: { controlMethod: string; wlans: UnifiWlan[]; openId?: number | null; onOpened?: () => void }) {
+export default function FamilySection({ controlMethod, haConnected = false, wlans, openId, onOpened }: { controlMethod: string; haConnected?: boolean; wlans: UnifiWlan[]; openId?: number | null; onOpened?: () => void }) {
   const { users, GetUsers, user: me } = useAuth();
   const { toast } = useToast();
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -36,7 +36,7 @@ export default function FamilySection({ controlMethod, wlans, openId, onOpened }
     if (!edit) return;
     setBusy(true);
     try {
-      const r = await post("/api/accounts/update", { id: edit.user_id, name: edit.name, username: edit.username, dob: edit.dob || null, unifi_wlan_id: edit.unifi_wlan_id || null, unifi_wlan_name: edit.unifi_wlan_name || null, ...(controlMethod === "homeassistant" ? { ha_entities: edit.ha_entities } : {}) });
+      const r = await post("/api/accounts/update", { id: edit.user_id, name: edit.name, username: edit.username, dob: edit.dob || null, unifi_wlan_id: edit.unifi_wlan_id || null, unifi_wlan_name: edit.unifi_wlan_name || null, ...(controlMethod === "homeassistant" ? { ha_entities: edit.ha_entities } : {}), ...(haConnected ? { vacuum_entity: edit.vacuum_entity } : {}) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't save");
       if (edit.password) {
         const p = await post("/api/accounts/change-password", { user_id: edit.user_id, new_password: edit.password });
@@ -75,7 +75,7 @@ export default function FamilySection({ controlMethod, wlans, openId, onOpened }
   }
 
   const open = (u: User) => {
-    setEdit({ user_id: u.user_id, name: u.name || "", username: u.username, dob: u.dob ? String(u.dob).slice(0, 10) : "", unifi_wlan_id: u.unifi_wlan_id || "", unifi_wlan_name: u.unifi_wlan_name || "", ha_entities: u.ha_entities || [], password: "" });
+    setEdit({ user_id: u.user_id, name: u.name || "", username: u.username, dob: u.dob ? String(u.dob).slice(0, 10) : "", unifi_wlan_id: u.unifi_wlan_id || "", unifi_wlan_name: u.unifi_wlan_name || "", ha_entities: u.ha_entities || [], vacuum_entity: u.vacuum_entity || null, password: "" });
   };
 
   useEffect(() => {
@@ -107,6 +107,7 @@ export default function FamilySection({ controlMethod, wlans, openId, onOpened }
                 <div className="break-words text-xs text-muted-foreground">
                   @{u.username}{controlMethod === "unifi" ? ` · Wi-Fi: ${wlanFor(u) || "none"}` : ""}
                   {controlMethod === "homeassistant" ? ` · Wi-Fi: ${u.ha_entities?.length ? u.ha_entities.join(", ") : "nothing chosen"}` : ""}
+                  {u.vacuum_entity ? " · Vacuum room set" : ""}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -152,6 +153,15 @@ export default function FamilySection({ controlMethod, wlans, openId, onOpened }
                   <Label>Wi-Fi switches in Home Assistant</Label>
                   <p className="-mt-1 text-xs text-muted-foreground">Turned on when chores are done, off otherwise. Pick one or more.</p>
                   <EntityPicker value={edit.ha_entities} onChange={ids => setEdit({ ...edit, ha_entities: ids })} />
+                </div>
+              )}
+              {haConnected && !users.find(u => u.user_id === edit.user_id)?.is_admin && (
+                <div className={field}>
+                  <Label>Vacuum their room</Label>
+                  <p className="-mt-1 text-xs text-muted-foreground">A script, button or vacuum in Home Assistant that cleans this child&apos;s room. They get a button for it on their dashboard.</p>
+                  <EntityPicker list="room" single value={edit.vacuum_entity ? [edit.vacuum_entity] : []}
+                    onChange={ids => setEdit({ ...edit, vacuum_entity: ids[0] || null })}
+                    empty="Nothing chosen: no vacuum button for this child." placeholder="Search scripts, e.g. clean bedroom" />
                 </div>
               )}
               <div className={field}><Label htmlFor="e-pass">New password (leave blank to keep)</Label><Input id="e-pass" type="password" autoComplete="new-password" className="h-11" value={edit.password} onChange={e => setEdit({ ...edit, password: e.target.value })} /></div>

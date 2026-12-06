@@ -173,7 +173,7 @@ export default function Admin() {
               <TabsContent value="chores" className="mt-0"><ChoresSection kids={kids} /></TabsContent>
               <TabsContent value="schedule" className="mt-0"><WeekSchedule kids={kids} /></TabsContent>
               <TabsContent value="users" className="mt-0">
-                <FamilySection controlMethod={settings?.controlMethod ?? "none"} wlans={wlans} openId={editId} onOpened={() => setEditId(null)} />
+                <FamilySection controlMethod={settings?.controlMethod ?? "none"} haConnected={!!settings?.homeAssistant} wlans={wlans} openId={editId} onOpened={() => setEditId(null)} />
               </TabsContent>
               <TabsContent value="queue" className="mt-0">
                 <WifiSection controlMethod={settings?.controlMethod ?? "none"} methodLabel={methodLabel} wlans={wlans} wlansError={wlansError} users={users} queue={queue} onDeleteQueue={deleteQueueItem} />

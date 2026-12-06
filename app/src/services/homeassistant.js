@@ -80,11 +80,11 @@ const domainOf = entityId => String(entityId).split(".")[0];
 const isSwitchable = entityId => SWITCHABLE_DOMAINS.includes(domainOf(entityId));
 const nameOf = s => s?.attributes?.friendly_name || s?.entity_id;
 
-/** Entities a parent can pick for a child's Wi-Fi, sorted by name. */
-async function listSwitchableEntities() {
+/** Entities in the given domains, sorted by name. Defaults to ones that switch on and off. */
+async function listSwitchableEntities(domains = SWITCHABLE_DOMAINS) {
   const states = await getStatesCached(5000);
   return (Array.isArray(states) ? states : [])
-    .filter(s => isSwitchable(s.entity_id))
+    .filter(s => domains.includes(domainOf(s.entity_id)))
     .map(s => ({ entity_id: s.entity_id, name: nameOf(s), state: s.state, domain: domainOf(s.entity_id), icon: s.attributes?.icon || null }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

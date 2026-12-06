@@ -20,6 +20,12 @@ a few made-up switches.
 | --- | --- |
 | <img src="screenshots/child-appearance.png" width="180" alt="Theme and colour choices"> | <img src="screenshots/child-notifications.png" width="180" alt="Turning on notifications"> |
 
+## Vacuuming a room
+
+| Child's vacuum card | After starting it | Picking the room | Household vacuum |
+| --- | --- | --- | --- |
+| <img src="screenshots/child-vacuum.png" width="180" alt="Vacuum my room card with the vacuum docked"> | <img src="screenshots/child-vacuum-started.png" width="180" alt="The vacuum on its way, now cleaning"> | <img src="screenshots/admin-family-edit-vacuum.png" width="180" alt="Picking the script that cleans a child's room"> | <img src="screenshots/admin-settings-vacuum.png" width="180" alt="Choosing the household's robot vacuum"> |
+
 ## Parents
 
 ### Overview
@@ -66,5 +72,6 @@ For each child MyChores adds two entities. These are from the same demo:
 | `binary_sensor.mychores_alex_wifi_earned` | `off` | `reason: Pending Chores` |
 
 It also fires `mychores_chore_ticked`, `mychores_chore_unticked`,
-`mychores_chore_confirmed` and `mychores_chore_sent_back` events. See
+`mychores_chore_confirmed`, `mychores_chore_sent_back` and
+`mychores_vacuum_started` events. See
 [DOCS.md](../mychores/DOCS.md) for automation examples.

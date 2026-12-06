@@ -1,7 +1,8 @@
 # MyChores
 
 Kids tick off their chores to earn their Wi-Fi. MyChores switches it through
-any Home Assistant entity that turns on and off.
+any Home Assistant entity that turns on and off, and children can send the
+robot vacuum to their room.
 
 <img src="https://raw.githubusercontent.com/idarkside/HA-MyChores/main/docs/screenshots/child-dashboard.png" width="180" alt="A child's dashboard"> <img src="https://raw.githubusercontent.com/idarkside/HA-MyChores/main/docs/screenshots/admin-overview.png" width="180" alt="Parent overview">
 

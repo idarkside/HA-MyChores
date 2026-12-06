@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { post } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import EntityPicker from "@/components/admin/EntityPicker";
 
 export interface Method { id: string; label: string; available: boolean; hint?: string | null }
-export interface SystemSettings { household: string | null; registration: boolean; controlMethod: string; methods: Method[]; timeZone: string; homeAssistant: boolean }
+export interface SystemSettings { household: string | null; registration: boolean; controlMethod: string; methods: Method[]; timeZone: string; homeAssistant: boolean; vacuumEntity: string | null; vacuumAfterChores: boolean }
 
 export default function SettingsSection({ settings, onChange }: { settings: SystemSettings | null; onChange: () => void }) {
   const { toast } = useToast();
@@ -18,7 +19,7 @@ export default function SettingsSection({ settings, onChange }: { settings: Syst
   const [household, setHousehold] = useState("");
   useEffect(() => { setHousehold(settings?.household || ""); }, [settings?.household]);
 
-  async function save(patch: Partial<Pick<SystemSettings, "registration" | "controlMethod" | "household">>, message: string) {
+  async function save(patch: Partial<Pick<SystemSettings, "registration" | "controlMethod" | "household" | "vacuumEntity" | "vacuumAfterChores">>, message: string) {
     const r = await post("/api/system/settings", patch).catch(() => null);
     if (!r?.ok) { const d = await r?.json().catch(() => ({})); toast({ title: d?.error || "Couldn't save that setting", variant: "destructive" }); return; }
     toast({ title: message });
@@ -66,6 +67,27 @@ export default function SettingsSection({ settings, onChange }: { settings: Syst
           ))}
         </div>
       </Card>
+
+      {settings.homeAssistant && (
+        <Card className="mb-4">
+          <div className="border-b px-4 py-3">
+            <h2 className="text-sm font-semibold">Robot vacuum</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">Checked before a child starts it, so a busy vacuum isn&apos;t sent out again. Pick each child&apos;s room in Family.</p>
+          </div>
+          <div className="p-4">
+            <EntityPicker list="vacuum" single value={settings.vacuumEntity ? [settings.vacuumEntity] : []}
+              onChange={ids => save({ vacuumEntity: ids[0] || null }, ids[0] ? "Robot vacuum saved" : "Robot vacuum removed")}
+              empty="None chosen: children can still start their room, without the busy check." placeholder="Search vacuums" />
+          </div>
+          <button role="switch" aria-checked={settings.vacuumAfterChores} onClick={() => save({ vacuumAfterChores: !settings.vacuumAfterChores }, settings.vacuumAfterChores ? "Children can vacuum any time" : "Vacuum only after chores")}
+            className="tap flex w-full items-center justify-between gap-3 border-t px-4 py-3 text-left">
+            <span><span className="block text-sm font-semibold">Only after chores are done</span><span className="block text-xs text-muted-foreground">The button works once the chores due so far are done, the same rule as Wi-Fi.</span></span>
+            <span className={`relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors ${settings.vacuumAfterChores ? "bg-primary" : "bg-input"}`}>
+              <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-all ${settings.vacuumAfterChores ? "left-[14px]" : "left-[2px]"}`} />
+            </span>
+          </button>
+        </Card>
+      )}
 
       <Card className="mb-4">
         <button role="switch" aria-checked={settings.registration} onClick={() => save({ registration: !settings.registration }, settings.registration ? "Sign-ups turned off" : "Sign-ups turned on")}

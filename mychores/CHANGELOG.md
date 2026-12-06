@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Children can start the robot vacuum for their room from their dashboard.
+  Parents pick a script, button or vacuum per child in Family, and the
+  household's vacuum in Settings so a busy vacuum isn't sent out again.
+- Optional: only allow the vacuum once the chores due so far are done.
+- Fires `mychores_vacuum_started` in Home Assistant.
+
 ## 0.1.0
 
 - First release as a Home Assistant add-on.

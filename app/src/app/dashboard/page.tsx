@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { api, post } from "@/lib/api";
@@ -11,7 +12,18 @@ interface Chore { user_chore_id: number; time_of_day: string; chore_name: string
 interface Slot { time_of_day: string; start_time: string; end_time: string; holiday_start_time: string; holiday_end_time: string }
 interface WifiStatus { enabled: boolean; pending: boolean; source: "live" | "mychores"; holiday_mode: boolean; extra_time_end: string | null }
 
+interface VacuumStatus {
+  available: boolean;
+  room?: { entity_id: string; name: string; state: string };
+  vacuum?: { entity_id: string; name: string; state: string } | null;
+  ready?: boolean; afterChores?: boolean; choresDone?: boolean;
+}
+
 const TODS = ["Morning", "Afternoon", "Evening"] as const;
+const VACUUM_STATES: Record<string, string> = {
+  docked: "Docked", idle: "Ready", paused: "Paused", cleaning: "Cleaning", returning: "Heading back", error: "Needs help",
+  unavailable: "Can't reach it", missing: "Not found in Home Assistant",
+};
 const todClass = (t: string) => (t === "Morning" ? "tod-morning" : t === "Afternoon" ? "tod-afternoon" : "tod-evening");
 
 export default function DashboardPage() {
@@ -37,6 +49,8 @@ function Dashboard() {
   const [schedule, setSchedule] = useState<Slot[]>([]);
   const [wifi, setWifi] = useState<WifiStatus | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [vacuum, setVacuum] = useState<VacuumStatus | null>(null);
+  const [vacuumBusy, setVacuumBusy] = useState(false);
 
   useEffect(() => {
     if (authReady && !user) router.push("/");
@@ -59,6 +73,36 @@ function Dashboard() {
       setWifi(null); // unknown: grey dot
     }
   }, [viewId]);
+
+  const loadVacuum = useCallback(async () => {
+    if (!viewId) return;
+    try {
+      const r = await api(`/api/vacuum/status?user_id=${viewId}`);
+      setVacuum(r.ok ? await r.json() : null);
+    } catch { /* keep the last state */ }
+  }, [viewId]);
+
+  useEffect(() => {
+    if (!viewId) return;
+    loadVacuum();
+    const t = setInterval(loadVacuum, 10_000);
+    return () => clearInterval(t);
+  }, [viewId, loadVacuum]);
+
+  async function startVacuum() {
+    setVacuumBusy(true);
+    try {
+      const r = await post("/api/vacuum/start", { user_id: viewId });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) toast({ title: "The vacuum is on its way", description: d.name });
+      else toast({ title: r.status === 409 ? "The vacuum is busy" : d.error || "Couldn't start the vacuum", description: r.status === 409 ? "Try again when it's back on its dock." : undefined, variant: "destructive" });
+    } catch {
+      toast({ title: "Couldn't start the vacuum", description: "Check your connection and try again.", variant: "destructive" });
+    } finally {
+      setVacuumBusy(false);
+      setTimeout(loadVacuum, 2000);
+    }
+  }
 
   useEffect(() => {
     if (!viewId) return;
@@ -183,6 +227,21 @@ function Dashboard() {
             })}
             {chores !== null && choreList.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No chores today.</p>}
           </Card>
+
+          {vacuum?.available && vacuum.room && (
+            <Card className="p-5">
+              <h2 className="mb-1 text-sm font-semibold text-muted-foreground">{viewId === user.user_id ? "Vacuum my room" : `Vacuum ${name}'s room`}</h2>
+              <p className="text-[15px] font-medium">{vacuum.room.name}</p>
+              {vacuum.vacuum && (
+                <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className={`h-2 w-2 rounded-full ${vacuum.ready ? "bg-[hsl(var(--success))]" : "bg-[hsl(var(--warning))]"}`} aria-hidden="true" />
+                  {vacuum.vacuum.name}: {VACUUM_STATES[vacuum.vacuum.state] || vacuum.vacuum.state}
+                </p>
+              )}
+              {vacuum.afterChores && !vacuum.choresDone && <p className="mt-2 text-sm text-muted-foreground">Finish the chores due so far first.</p>}
+              <Button variant={vacuum.ready ? "default" : "outline"} className="mt-4 h-12 w-full text-[15px]" onClick={startVacuum} disabled={vacuumBusy}>{vacuumBusy ? "Starting…" : "Start the vacuum"}</Button>
+            </Card>
+          )}
         </div>
       </main>
     </div>

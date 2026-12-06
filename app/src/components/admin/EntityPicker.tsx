@@ -16,14 +16,17 @@ export function StatePill({ state }: { state: string }) {
   return <span className={`pill pill-dot ${cls}`}>{text}</span>;
 }
 
-export default function EntityPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
+// list: which entities to offer (see /api/ha/entities). single: pick at most one.
+export default function EntityPicker({ value, onChange, list = "wifi", single = false, empty, placeholder = "Search switches, e.g. guest wifi" }: {
+  value: string[]; onChange: (ids: string[]) => void; list?: "wifi" | "room" | "vacuum"; single?: boolean; empty?: string; placeholder?: string;
+}) {
   const [entities, setEntities] = useState<HaEntity[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
   useEffect(() => {
     let live = true;
-    api("/api/ha/entities")
+    api(`/api/ha/entities?for=${list}`)
       .then(async r => {
         const d = await r.json().catch(() => ({}));
         if (!live) return;
@@ -33,11 +36,11 @@ export default function EntityPicker({ value, onChange }: { value: string[]; onC
       })
       .catch(() => live && setError("Couldn't reach Home Assistant"));
     return () => { live = false; };
-  }, []);
+  }, [list]);
 
   const byId = useMemo(() => new Map((entities || []).map(e => [e.entity_id, e])), [entities]);
   const selected = new Set(value);
-  const toggle = (id: string) => onChange(selected.has(id) ? value.filter(v => v !== id) : [...value, id]);
+  const toggle = (id: string) => onChange(selected.has(id) ? value.filter(v => v !== id) : single ? [id] : [...value, id]);
 
   const matches = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -69,14 +72,14 @@ export default function EntityPicker({ value, onChange }: { value: string[]; onC
       {value.length > 0 && (
         <ul className="divide-y overflow-hidden rounded-md border">{value.map(id => row(id, true))}</ul>
       )}
-      {value.length === 0 && <p className="text-xs text-muted-foreground">Nothing chosen: this child&apos;s Wi-Fi won&apos;t be switched.</p>}
+      {value.length === 0 && <p className="text-xs text-muted-foreground">{empty ?? "Nothing chosen: this child's Wi-Fi won't be switched."}</p>}
       {error ? (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{error}</p>
-      ) : (
+      ) : single && value.length ? null : (
         <>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input type="search" className="h-11 pl-9" placeholder="Search switches, e.g. guest wifi" value={q} onChange={e => setQ(e.target.value)} aria-label="Search Home Assistant entities" />
+            <Input type="search" className="h-11 pl-9" placeholder={placeholder} value={q} onChange={e => setQ(e.target.value)} aria-label="Search Home Assistant entities" />
           </div>
           {!entities ? (
             <p className="py-3 text-center text-sm text-muted-foreground">Loading from Home Assistant…</p>

@@ -13,8 +13,9 @@ Assistant.
 - **With HA:** Pick a `script`, `button` or `switch` entity per child (for example Wake-on-LAN, or a HASS.Agent unlock/lock command), and call it through the same queue as Wi-Fi changes. The eligibility rule can be reused from `evaluateInternetStatus`. The PC can then be locked again when access ends. No passwords would be stored in MyChores.
 
 ## 2. Vacuum a room
-- **Before:** A "Start vacuum" button on the child's dashboard ran that child's room script. It replied "busy" when the vacuum wasn't docked (`/api/vacuum/vacuum`). The room names were hard-coded for one family.
-- **With HA:** Parents pick a `script` (or a `vacuum` entity plus room) for each child from a searchable entity list, the same picker as Wi-Fi. The vacuum entity's state shows whether it's busy. Possibly allowed only once chores are done.
+Back in 0.2.0: a room script, button or vacuum per child, with a busy check on
+the household's vacuum. See "Vacuuming a child's room" in
+[mychores/DOCS.md](mychores/DOCS.md).
 
 ## 3. Router automation (Selenium)
 - **Before:** Selenium drove the router's web page to switch internet access. The Automation tools tab had the Selenium Grid host, a command list and an "Execute command" tester.

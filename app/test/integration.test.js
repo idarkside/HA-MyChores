@@ -238,6 +238,37 @@ test("nothing assigned: nothing is switched or queued", async t => {
   assert.equal(ha.serviceCalls().length, before);
 });
 
+test("vacuum: a room per child, kept apart from Wi-Fi, and 'only after chores'", async t => {
+  if (!reachable) return t.skip("no test database");
+  const vacuum = require("../src/services/vacuum");
+  const settings = require("../src/server/settings");
+  ha.set("vacuum.robot", "docked", { friendly_name: "Robot vacuum" });
+  ha.set("script.clean_kid_room", "off", { friendly_name: "Clean Kid's room", vacuum: "vacuum.robot" });
+  const wifiBefore = await users.getUserEntities(kidId);
+  await users.setUserEntities(kidId, ["switch.kid_tv"]);
+  await users.setUserEntities(kidId, ["script.clean_kid_room"], "vacuum");
+  assert.deepEqual(await users.getUserEntities(kidId), ["switch.kid_tv"]);
+  await users.setUserEntities(kidId, wifiBefore);
+  const [[row]] = await query("SELECT * FROM Users WHERE user_id = ?", [kidId]);
+  const all = await users.entitiesByUser("vacuum");
+  assert.equal(users.publicUser(row, null, all[kidId]).vacuum_entity, "script.clean_kid_room");
+
+  await settings.setString("VacuumEntity", "vacuum.robot");
+  await settings.setFlag("VacuumAfterChores", true);
+  try {
+    await tick(choreIds[0], false);
+    assert.equal((await vacuum.status(query, row)).choresDone, false);
+    await assert.rejects(vacuum.start(query, row), { status: 403 });
+    for (const id of choreIds) await tick(id, true);
+    await vacuum.start(query, row);
+    assert.equal(ha.state("vacuum.robot"), "cleaning");
+    assert.ok(await until(async () => (await query("SELECT 1 FROM ActivityLog WHERE user_id = ? AND kind = 'vacuum'", [kidId]))[0].length > 0));
+  } finally {
+    await settings.setFlag("VacuumAfterChores", false);
+    vacuum._lastStart.clear();
+  }
+});
+
 test("renaming a child moves their sensors; deleting removes them", async t => {
   if (!reachable) return t.skip("no test database");
   await query("UPDATE Users SET username = 'sam.k' WHERE user_id = ?", [kidId]);

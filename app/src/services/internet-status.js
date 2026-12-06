@@ -20,6 +20,38 @@ async function getUserSchedule(query, userId) {
   return schedule;
 }
 
+function slotTimes(user) {
+  const holiday = Number(user.holiday_mode) === 1;
+  return {
+    startOf: s => time.atToday(holiday ? s.holiday_start_time : s.start_time),
+    endOf: s => time.atToday(holiday ? s.holiday_end_time : s.end_time),
+  };
+}
+
+// Each part of the day that has started needs its chores and the earlier ones.
+// Morning chores only need ticking; later parts of the day also need a parent's check.
+function requiredChoresDone(user, schedule, chores, now = new Date()) {
+  const { startOf } = slotTimes(user);
+  const slot = name => schedule.find(s => String(s.time_of_day).toLowerCase() === name);
+  const required = new Set();
+  const morning = slot("morning"), afternoon = slot("afternoon"), evening = slot("evening");
+  if (morning && now >= startOf(morning)) required.add("Morning");
+  if (afternoon && now >= startOf(afternoon)) ["Morning", "Afternoon"].forEach(t => required.add(t));
+  if (evening && now >= startOf(evening)) ["Morning", "Afternoon", "Evening"].forEach(t => required.add(t));
+
+  const weekday = time.weekday();
+  return [...required].every(slotName =>
+    chores
+      .filter(c => c.time_of_day === slotName && String(c.days).includes(weekday))
+      .every(c => (slotName === "Morning" ? Number(c.is_done) : Number(c.is_done) && Number(c.is_confirmed)))
+  );
+}
+
+async function choresDoneSoFar(query, user) {
+  const [schedule, chores] = await Promise.all([getUserSchedule(query, user.user_id), getUserChores(query, user.user_id)]);
+  return requiredChoresDone(user, schedule, chores);
+}
+
 async function evaluateInternetStatus(query, user) {
   const now = new Date();
 
@@ -29,25 +61,8 @@ async function evaluateInternetStatus(query, user) {
   const [schedule, chores] = await Promise.all([getUserSchedule(query, user.user_id), getUserChores(query, user.user_id)]);
   if (!schedule.length) return { status: "No Schedule Found", enabled: false };
 
-  const holiday = Number(user.holiday_mode) === 1;
-  const startOf = s => time.atToday(holiday ? s.holiday_start_time : s.start_time);
-  const endOf = s => time.atToday(holiday ? s.holiday_end_time : s.end_time);
-  const slot = name => schedule.find(s => String(s.time_of_day).toLowerCase() === name);
-
-  // Each part of the day that has started needs its chores and the earlier ones.
-  const requiredChores = new Set();
-  const morning = slot("morning"), afternoon = slot("afternoon"), evening = slot("evening");
-  if (morning && now >= startOf(morning)) requiredChores.add("Morning");
-  if (afternoon && now >= startOf(afternoon)) ["Morning", "Afternoon"].forEach(t => requiredChores.add(t));
-  if (evening && now >= startOf(evening)) ["Morning", "Afternoon", "Evening"].forEach(t => requiredChores.add(t));
-
-  const weekday = time.weekday();
-  // Morning chores only need ticking; later parts of the day also need a parent's check.
-  const allChoresCompleted = [...requiredChores].every(slotName =>
-    chores
-      .filter(c => c.time_of_day === slotName && String(c.days).includes(weekday))
-      .every(c => (slotName === "Morning" ? Number(c.is_done) : Number(c.is_done) && Number(c.is_confirmed)))
-  );
+  const { startOf, endOf } = slotTimes(user);
+  const allChoresCompleted = requiredChoresDone(user, schedule, chores, now);
 
   const withinScheduleTime = schedule.some(s => now >= startOf(s) && now <= endOf(s));
   const nextSchedule = schedule.find(s => startOf(s) > now);
@@ -179,4 +194,4 @@ async function reconcileUserById(query, userId, trigger = "change") {
   }
 }
 
-module.exports = { evaluateInternetStatus, addToQueue, reconcileUser, reconcileUserById, writeLog, kickQueue };
+module.exports = { evaluateInternetStatus, choresDoneSoFar, addToQueue, reconcileUser, reconcileUserById, writeLog, kickQueue };

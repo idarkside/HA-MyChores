@@ -71,8 +71,16 @@ async function startMockHA({ token = "test-token", port = 0, host = "127.0.0.1",
           const e = entities.get(id);
           if (!e) continue;
           if (domain !== "homeassistant" && !id.startsWith(`${domain}.`)) continue;
-          const next = service === "turn_on" ? "on" : service === "turn_off" ? "off" : service === "toggle" ? (e.state === "on" ? "off" : "on") : null;
+          let next = service === "turn_on" ? "on" : service === "turn_off" ? "off" : service === "toggle" ? (e.state === "on" ? "off" : "on") : null;
+          if (domain === "vacuum") next = { start: "cleaning", return_to_base: "returning", stop: "idle", pause: "paused" }[service] ?? next;
+          if (domain === "button" && service === "press") next = new Date().toISOString();
           if (!next) return send(res, 400, { message: `Unknown service ${domain}.${service}` });
+          // A script with a vacuum attribute sends that vacuum out, like a room-cleaning script.
+          if (domain === "script" && next === "on") {
+            const v = e.attributes?.vacuum;
+            if (v && entities.has(v)) put(v, "cleaning", entities.get(v).attributes);
+            setTimeout(() => entities.has(id) && put(id, "off", entities.get(id).attributes), 1000);
+          }
           const apply = () => put(id, next, e.attributes);
           if (opts.lagMs) setTimeout(apply, opts.lagMs); else apply();
           changed.push(entities.get(id));
@@ -127,6 +135,10 @@ if (require.main === module) {
       "input_boolean.guest_wifi": { state: "on", attributes: { friendly_name: "Guest Wi-Fi" } },
       "light.kitchen": { state: "off", attributes: { friendly_name: "Kitchen light" } },
       "sensor.temperature": { state: "21.5", attributes: { friendly_name: "Temperature" } },
+      "vacuum.robot": { state: "docked", attributes: { friendly_name: "Robot vacuum" } },
+      "script.clean_kid1_room": { state: "off", attributes: { friendly_name: "Clean Kid 1's room", vacuum: "vacuum.robot" } },
+      "script.clean_kid2_room": { state: "off", attributes: { friendly_name: "Clean Kid 2's room", vacuum: "vacuum.robot" } },
+      "button.vacuum_kitchen": { state: "unknown", attributes: { friendly_name: "Vacuum the kitchen" } },
     },
   }).then(ha => {
     console.log(`Mock Home Assistant${env.MOCK_SUPERVISOR === "1" ? " + Supervisor" : ""} on ${ha.url}`);

@@ -20,6 +20,7 @@ export interface User {
   unifi_wlan_name: string | null;
   /** Home Assistant entities this child's Wi-Fi switches (parents' list only). */
   ha_entities: string[];
+  vacuum_entity: string | null;
 }
 
 interface AuthContextType {

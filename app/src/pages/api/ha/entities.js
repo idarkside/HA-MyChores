@@ -1,13 +1,17 @@
 import { withAuth } from "@/server/auth";
 import { isConfigured, listSwitchableEntities, SWITCHABLE_DOMAINS } from "@/services/homeassistant";
+import { ROOM_DOMAINS, VACUUM_DOMAINS } from "@/services/vacuum";
 
-// GET /api/ha/entities  (parents)
+const LISTS = { wifi: SWITCHABLE_DOMAINS, room: ROOM_DOMAINS, vacuum: VACUUM_DOMAINS };
+
+// GET /api/ha/entities?for=wifi|room|vacuum  (parents)
 export default withAuth(async (req, res) => {
   if (req.method !== "GET") return res.status(405).json({ error: "Method Not Allowed" });
   res.setHeader("Cache-Control", "no-store");
-  if (!isConfigured()) return res.status(200).json({ configured: false, domains: SWITCHABLE_DOMAINS, entities: [] });
+  const domains = LISTS[req.query.for] || SWITCHABLE_DOMAINS;
+  if (!isConfigured()) return res.status(200).json({ configured: false, domains, entities: [] });
   try {
-    return res.status(200).json({ configured: true, domains: SWITCHABLE_DOMAINS, entities: await listSwitchableEntities() });
+    return res.status(200).json({ configured: true, domains, entities: await listSwitchableEntities(domains) });
   } catch (error) {
     console.error("Home Assistant entity list failed:", error.message);
     return res.status(502).json({ configured: true, error: error.message });

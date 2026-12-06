@@ -102,6 +102,43 @@ there's something to check or when switching keeps failing.
 
 Each person turns notifications on for each of their own devices.
 
+## Vacuuming a child's room
+
+Children can send the robot vacuum to their own room from their dashboard.
+
+1. In **Settings > Robot vacuum**, pick your `vacuum` entity. MyChores checks
+   it before starting, and says the vacuum is busy unless it's docked, idle or
+   paused. You can skip this, but then there's no busy check.
+2. In **Family > Edit**, under **Vacuum their room**, pick what cleans that
+   child's room. This can be:
+   - a `script` that sends the vacuum to the room (the usual way, since room
+     cleaning is different for each vacuum brand),
+   - a `button`, for vacuums that offer one per room,
+   - or a `vacuum` entity, to clean everywhere.
+3. The child gets a **Vacuum my room** card with a **Start the vacuum** button
+   and the vacuum's state.
+
+Turn on **Only after chores are done** in Settings to allow it only once the
+chores due so far are done, the same rule as Wi-Fi. A second tap within a
+minute is ignored.
+
+A room script for a Roborock, for example (the room number comes from the
+Roborock app or integration):
+
+```yaml
+alias: Clean Sam's bedroom
+sequence:
+  - action: vacuum.send_command
+    target:
+      entity_id: vacuum.robot
+    data:
+      command: app_segment_clean
+      params: [16]
+```
+
+Each start fires `mychores_vacuum_started` with `child`, `username`,
+`user_id` and `entity_id`, and shows in the parent's recent activity.
+
 ## In Home Assistant
 
 For each child (named by their MyChores username, here `sam`):
@@ -118,6 +155,9 @@ MyChores also fires these events, each carrying `child`, `username`, `chore`,
 - `mychores_chore_unticked`
 - `mychores_chore_confirmed`
 - `mychores_chore_sent_back`
+
+`mychores_vacuum_started` is described under
+[Vacuuming a child's room](#vacuuming-a-childs-room).
 
 For example, to announce when Sam has finished everything:
 
