@@ -8,6 +8,15 @@ supports.
 > tool, live log, child's history and more) are listed in [LATER.md](LATER.md),
 > with notes on bringing each back through Home Assistant.
 
+## Screenshots
+
+| A child's day | Parent overview | Choosing entities | Wi-Fi and queue |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/child-dashboard.png" width="200" alt="A child's dashboard with chores ticked and Wi-Fi on"> | <img src="docs/screenshots/admin-overview.png" width="200" alt="Parent overview with chores waiting to be checked"> | <img src="docs/screenshots/admin-family-edit-child.png" width="200" alt="Choosing a child's Home Assistant entities"> | <img src="docs/screenshots/admin-wifi-and-queue.png" width="200" alt="Each child's Home Assistant switches and the change queue"> |
+
+More, including first-run setup, every parent screen and the entities it adds to
+Home Assistant: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+
 ## Layout
 
 | Path | What it is |
