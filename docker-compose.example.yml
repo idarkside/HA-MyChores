@@ -1,0 +1,62 @@
+# Plain Docker. Needs a .env with MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, HA_URL, HA_TOKEN.
+# Use aarch64-addon-mychores on ARM.
+
+services:
+  mychores:
+    image: ghcr.io/idarkside/amd64-addon-mychores:latest
+    # Or build it yourself from this repository:
+    # build:
+    #   context: .
+    #   dockerfile: mychores/Dockerfile
+    #   args:
+    #     BUILD_FROM: ghcr.io/home-assistant/amd64-base:3.21
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    ports:
+      - "8095:3000"
+    environment:
+      MYSQL_HOST: mariadb
+      MYSQL_PORT: "3306"
+      MYSQL_USER: mychores
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_DATABASE: mychores
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      # until HA gives the timezone
+      TZ: ${TZ:-UTC}
+      LOG_LEVEL: info
+      # EXTERNAL_URL: https://chores.example.com
+      # Optional direct UniFi control:
+      # UNIFI_HOST: 192.168.1.1
+      # UNIFI_API_KEY: ${UNIFI_API_KEY:-}
+      # UNIFI_SITE: default
+    volumes:
+      - mychores-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: mychores
+      MARIADB_USER: mychores
+      MARIADB_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mychores-data:
+  mariadb-data:

@@ -1,0 +1,258 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Themes
+ * ------
+ * Default look is "Refined day cycle" (N) in light mode and "Dusk" in dark mode.
+ * Dark mode follows the phone unless the user overrides it (see src/lib/theme.ts).
+ * Extra themes are opt-in via <html data-theme="a".."m">. Each sets the same tokens;
+ * components only use the tokens, so every page follows the chosen theme.
+ * A user's custom colour (theme picker) overrides --primary/--accent inline on <html>.
+ */
+@layer base {
+  :root {
+    --transition-speed: 0.25s;
+    --font-body: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --background: 37 33% 95%;
+    --foreground: 220 11% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 11% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 11% 15%;
+    --primary: 229 81% 62%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 38 29% 93%;
+    --secondary-foreground: 220 11% 15%;
+    --muted: 40 33% 97%;
+    --muted-foreground: 222 6% 44%;
+    --accent: 37 35% 92%;
+    --accent-foreground: 220 11% 15%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 57% 27%;
+    --success-bg: 140 52% 94%;
+    --warning: 37 100% 27%;
+    --warning-bg: 40 89% 92%;
+    --danger: 0 63% 39%;
+    --danger-bg: 0 82% 96%;
+    --info: 241 49% 44%;
+    --info-bg: 240 88% 96%;
+    --border: 38 30% 89%;
+    --input: 38 30% 85%;
+    --ring: 229 81% 62%;
+    --radius: 0.75rem;
+    --shadow-card: 0 1px 2px #2a1f0e0f;
+
+    /* parts of the day */
+    --dot-morning: 37 72% 55%;
+    --dot-afternoon: 203 65% 53%;
+    --dot-evening: 240 61% 64%;
+
+    --chart-1: 229 81% 62%;
+    --chart-2: 203 65% 53%;
+    --chart-3: 37 72% 55%;
+    --chart-4: 240 61% 64%;
+    --chart-5: 142 57% 40%;
+    --sidebar-background: 40 40% 97%;
+    --sidebar-foreground: 220 11% 15%;
+    --sidebar-primary: 229 81% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 37 35% 92%;
+    --sidebar-accent-foreground: 220 11% 15%;
+    --sidebar-border: 38 30% 89%;
+    --sidebar-ring: 229 81% 62%;
+  }
+
+  /* Dusk: dark mode of the default theme */
+  .dark {
+    --background: 222 23% 11%;
+    --foreground: 225 22% 93%;
+    --card: 224 25% 15%;
+    --card-foreground: 225 22% 93%;
+    --popover: 224 25% 15%;
+    --popover-foreground: 225 22% 93%;
+    --primary: 37 91% 55%;
+    --primary-foreground: 222 23% 11%;
+    --secondary: 221 20% 19%;
+    --secondary-foreground: 225 22% 93%;
+    --muted: 222 23% 18%;
+    --muted-foreground: 223 12% 65%;
+    --accent: 222 22% 21%;
+    --accent-foreground: 225 22% 93%;
+    --destructive: 0 72% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 62% 69%;
+    --success-bg: 139 36% 14%;
+    --warning: 39 87% 69%;
+    --warning-bg: 39 53% 15%;
+    --danger: 0 82% 78%;
+    --danger-bg: 355 35% 17%;
+    --info: 238 100% 85%;
+    --info-bg: 237 35% 19%;
+    --border: 221 20% 19%;
+    --input: 221 20% 24%;
+    --ring: 37 91% 55%;
+    --shadow-card: none;
+    --dot-morning: 39 84% 64%;
+    --dot-afternoon: 203 77% 68%;
+    --dot-evening: 240 91% 80%;
+    --sidebar-background: 222 22% 12%;
+    --sidebar-foreground: 225 22% 93%;
+    --sidebar-primary: 37 91% 55%;
+    --sidebar-primary-foreground: 222 23% 11%;
+    --sidebar-accent: 222 22% 21%;
+    --sidebar-accent-foreground: 225 22% 93%;
+    --sidebar-border: 221 20% 19%;
+    --sidebar-ring: 37 91% 55%;
+  }
+
+  /* ---------- extra themes (A-M) ---------- */
+
+  /* A · Bright and playful */
+  [data-theme="a"] {
+    --font-body: var(--font-nunito), system-ui, sans-serif;
+    --background: 260 60% 97%; --foreground: 251 26% 20%; --card: 0 0% 100%; --card-foreground: 251 26% 20%; --popover: 0 0% 100%; --popover-foreground: 251 26% 20%;
+    --primary: 246 96% 68%; --primary-foreground: 0 0% 100%; --secondary: 252 89% 96%; --secondary-foreground: 251 26% 20%;
+    --muted: 250 100% 98%; --muted-foreground: 250 12% 45%; --accent: 252 89% 95%; --accent-foreground: 251 26% 20%;
+    --border: 252 60% 90%; --input: 252 50% 86%; --ring: 246 96% 68%; --radius: 1.25rem;
+    --shadow-card: 0 6px 0 hsl(252 89% 93%), 0 12px 30px #2a254014;
+  }
+  /* B · Clean and minimal */
+  [data-theme="b"] {
+    --font-body: var(--font-inter), system-ui, sans-serif;
+    --background: 0 0% 98%; --foreground: 240 6% 10%; --card: 0 0% 100%; --card-foreground: 240 6% 10%; --popover: 0 0% 100%; --popover-foreground: 240 6% 10%;
+    --primary: 221 83% 53%; --primary-foreground: 0 0% 100%; --secondary: 240 5% 96%; --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%; --muted-foreground: 240 4% 46%; --accent: 240 5% 95%; --accent-foreground: 240 6% 10%;
+    --border: 240 6% 90%; --input: 240 6% 88%; --ring: 221 83% 53%; --radius: 0.75rem; --shadow-card: none;
+  }
+  /* C · Dark and bold */
+  [data-theme="c"] {
+    --font-body: var(--font-space), system-ui, sans-serif;
+    --background: 222 29% 6%; --foreground: 220 24% 92%; --card: 222 22% 10%; --card-foreground: 220 24% 92%; --popover: 222 22% 11%; --popover-foreground: 220 24% 92%;
+    --primary: 188 86% 53%; --primary-foreground: 222 29% 6%; --secondary: 222 18% 14%; --secondary-foreground: 220 24% 92%;
+    --muted: 222 18% 13%; --muted-foreground: 220 10% 65%; --accent: 222 18% 16%; --accent-foreground: 220 24% 92%;
+    --border: 222 15% 18%; --input: 222 15% 22%; --ring: 188 86% 53%; --radius: 1rem;
+    --shadow-card: 0 0 0 1px hsl(188 86% 53% / .08), 0 0 24px hsl(188 86% 53% / .06);
+    --success: 142 69% 58%; --success-bg: 142 50% 12%; --warning: 43 96% 56%; --warning-bg: 43 60% 12%; --danger: 0 91% 71%; --danger-bg: 0 50% 14%; --info: 188 86% 70%; --info-bg: 188 50% 12%;
+  }
+  /* D · Soft glass */
+  [data-theme="d"] {
+    --font-body: var(--font-jakarta), system-ui, sans-serif;
+    --background: 255 100% 98%; --foreground: 247 23% 20%; --card: 0 0% 100%; --card-foreground: 247 23% 20%; --popover: 0 0% 100%; --popover-foreground: 247 23% 20%;
+    --primary: 258 90% 66%; --primary-foreground: 0 0% 100%; --secondary: 255 60% 95%; --secondary-foreground: 247 23% 20%;
+    --muted: 255 50% 96%; --muted-foreground: 248 12% 46%; --accent: 255 60% 94%; --accent-foreground: 247 23% 20%;
+    --border: 255 50% 92%; --input: 255 40% 88%; --ring: 258 90% 66%; --radius: 1.5rem; --shadow-card: 0 10px 40px #5b4ba01a;
+  }
+  /* E · Quest mode (look only) */
+  [data-theme="e"] {
+    --font-body: var(--font-fredoka), system-ui, sans-serif;
+    --background: 222 37% 19%; --foreground: 0 0% 100%; --card: 221 35% 26%; --card-foreground: 0 0% 100%; --popover: 221 35% 26%; --popover-foreground: 0 0% 100%;
+    --primary: 25 95% 53%; --primary-foreground: 0 0% 100%; --secondary: 221 35% 31%; --secondary-foreground: 0 0% 100%;
+    --muted: 222 37% 23%; --muted-foreground: 220 20% 78%; --accent: 221 35% 31%; --accent-foreground: 0 0% 100%;
+    --border: 222 30% 31%; --input: 222 30% 34%; --ring: 25 95% 53%; --radius: 1.25rem; --shadow-card: inset 0 -6px 0 #0002;
+    --success: 142 69% 58%; --success-bg: 142 50% 18%; --warning: 43 96% 60%; --warning-bg: 43 50% 18%; --danger: 0 91% 75%; --danger-bg: 0 45% 22%; --info: 213 94% 78%; --info-bg: 222 40% 28%;
+  }
+  /* F · Bold blocks */
+  [data-theme="f"] {
+    --font-body: var(--font-archivo), system-ui, sans-serif;
+    --background: 43 100% 95%; --foreground: 0 0% 7%; --card: 0 0% 100%; --card-foreground: 0 0% 7%; --popover: 0 0% 100%; --popover-foreground: 0 0% 7%;
+    --primary: 46 100% 62%; --primary-foreground: 0 0% 7%; --secondary: 0 0% 100%; --secondary-foreground: 0 0% 7%;
+    --muted: 43 60% 92%; --muted-foreground: 0 0% 28%; --accent: 46 100% 85%; --accent-foreground: 0 0% 7%;
+    --border: 0 0% 7%; --input: 0 0% 7%; --ring: 0 0% 7%; --radius: 0rem; --shadow-card: 6px 6px 0 #111;
+  }
+  /* G · Sticky notes */
+  [data-theme="g"] {
+    --font-body: var(--font-patrick), "Comic Sans MS", cursive;
+    --background: 41 52% 90%; --foreground: 0 0% 17%; --card: 54 100% 81%; --card-foreground: 0 0% 17%; --popover: 54 100% 86%; --popover-foreground: 0 0% 17%;
+    --primary: 218 71% 52%; --primary-foreground: 0 0% 100%; --secondary: 41 40% 85%; --secondary-foreground: 0 0% 17%;
+    --muted: 54 80% 86%; --muted-foreground: 30 15% 30%; --accent: 54 90% 75%; --accent-foreground: 0 0% 17%;
+    --border: 30 20% 65%; --input: 30 20% 60%; --ring: 218 71% 52%; --radius: 0.5rem; --shadow-card: 2px 6px 14px #0000002b;
+  }
+  /* H · Warm modern */
+  [data-theme="h"] { --font-body: var(--font-jakarta), system-ui, sans-serif; --radius: 1.25rem; --shadow-card: 0 1px 2px #2a1f0e0d, 0 8px 24px #2a1f0e0f; }
+  /* I · Frosted flat */
+  [data-theme="i"] {
+    --font-body: var(--font-outfit), system-ui, sans-serif;
+    --background: 252 45% 93%; --card: 0 0% 100%; --primary: 252 100% 68%; --ring: 252 100% 68%; --secondary: 252 40% 96%; --muted: 252 40% 97%; --accent: 252 50% 95%;
+    --border: 252 40% 90%; --radius: 1.5rem; --shadow-card: none;
+  }
+  /* J · Dusk (always dark) */
+  [data-theme="j"] { --font-body: var(--font-dmsans), system-ui, sans-serif; }
+  /* K · Day cycle */
+  [data-theme="k"] {
+    --font-body: var(--font-manrope), system-ui, sans-serif;
+    --background: 60 9% 97%; --foreground: 210 13% 14%; --card: 0 0% 100%; --primary: 175 77% 26%; --ring: 175 77% 26%;
+    --secondary: 60 6% 94%; --muted: 60 9% 97%; --accent: 60 6% 93%; --border: 60 6% 91%; --input: 60 6% 86%; --radius: 1.1rem; --shadow-card: none;
+  }
+  /* L · Hero band */
+  [data-theme="l"] {
+    --font-body: var(--font-dmsans), system-ui, sans-serif;
+    --background: 225 22% 96%; --foreground: 229 25% 15%; --card: 0 0% 100%; --primary: 228 69% 55%; --ring: 228 69% 55%;
+    --secondary: 225 20% 94%; --muted: 225 22% 97%; --accent: 225 25% 93%; --border: 225 20% 92%; --input: 225 20% 86%;
+    --radius: 1.25rem; --shadow-card: 0 2px 4px #1d21300a, 0 12px 32px #1d213014;
+  }
+  /* M · Warm day cycle */
+  [data-theme="m"] { --font-body: var(--font-jakarta), system-ui, sans-serif; --radius: 1.25rem; --shadow-card: 0 1px 2px #2a1f0e0d, 0 8px 24px #2a1f0e0f; }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-body);
+    transition: background-color var(--transition-speed), color var(--transition-speed);
+  }
+}
+
+@layer components {
+  /* Every Card gets this hook so themes can restyle cards without touching pages. */
+  .mc-card { box-shadow: var(--shadow-card); }
+
+  /* status pills used across dashboard and admin */
+  .pill { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium; }
+  .pill-dot::before { content: ""; @apply h-1.5 w-1.5 rounded-full bg-current; }
+  .pill-ok { background: hsl(var(--success-bg)); color: hsl(var(--success)); }
+  .pill-wait { background: hsl(var(--warning-bg)); color: hsl(var(--warning)); }
+  .pill-off { background: hsl(var(--danger-bg)); color: hsl(var(--danger)); }
+  .pill-info { background: hsl(var(--info-bg)); color: hsl(var(--info)); }
+  .pill-neutral { @apply border bg-muted text-muted-foreground; }
+  .text-ok { color: hsl(var(--success)); } .text-wait { color: hsl(var(--warning)); } .text-off { color: hsl(var(--danger)); }
+
+  .tod-dot { @apply inline-block h-2 w-2 shrink-0 rounded-full; }
+  .tod-morning { background: hsl(var(--dot-morning)); }
+  .tod-afternoon { background: hsl(var(--dot-afternoon)); }
+  .tod-evening { background: hsl(var(--dot-evening)); }
+
+  /* 44px tap targets on touch screens */
+  @media (pointer: coarse) {
+    .tap { min-height: 44px; }
+  }
+}
+
+/* ---------- theme decorations that tokens alone can't express ---------- */
+[data-theme="a"] .mc-card { border-width: 2px; }
+[data-theme="c"] body, [data-theme="c"] { background-image: radial-gradient(900px 400px at 10% -10%, hsl(var(--primary) / .18), transparent 60%); background-attachment: fixed; }
+[data-theme="d"] body { background: radial-gradient(500px 360px at 8% 10%, hsl(258 90% 80%) 0, transparent 70%), radial-gradient(520px 380px at 92% 30%, #ffc7e6 0, transparent 70%), radial-gradient(600px 420px at 40% 100%, #bdeeff 0, transparent 70%), hsl(var(--background)); background-attachment: fixed; }
+[data-theme="d"] .mc-card, [data-theme="i"] .mc-card { background: hsl(var(--card) / .7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-color: hsl(0 0% 100% / .8); }
+[data-theme="f"] .mc-card { border-width: 3px; }
+[data-theme="f"] h1, [data-theme="f"] h2, [data-theme="f"] h3 { font-family: var(--font-archivo-black), var(--font-body); text-transform: uppercase; }
+[data-theme="g"] body { background-image: radial-gradient(#d9ccb0 1px, transparent 1px); background-size: 22px 22px; }
+[data-theme="g"] .mc-card:nth-of-type(3n+1) { transform: rotate(-.6deg); } [data-theme="g"] .mc-card:nth-of-type(3n+2) { background: #cfe8ff; transform: rotate(.5deg); } [data-theme="g"] .mc-card:nth-of-type(3n) { background: #ffcce0; }
+[data-theme="g"] h1, [data-theme="g"] h2, [data-theme="g"] h3 { font-family: var(--font-caveat), var(--font-body); font-size: 1.5em; }
+[data-theme="l"] .mc-nav { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
+[data-theme="m"] .mc-tod-morning { background: hsl(40 90% 94%); } [data-theme="m"] .mc-tod-afternoon { background: hsl(203 75% 95%); } [data-theme="m"] .mc-tod-evening { background: hsl(240 80% 97%); }
+[data-theme="m"] .mc-tod-morning, [data-theme="m"] .mc-tod-afternoon, [data-theme="m"] .mc-tod-evening { border-radius: 1rem; padding: .5rem .75rem; }
+[data-theme="k"] .mc-tod-morning, [data-theme="k"] .mc-tod-afternoon, [data-theme="k"] .mc-tod-evening { border-left: 3px solid; padding-left: .75rem; }
+[data-theme="k"] .mc-tod-morning { border-color: hsl(var(--dot-morning)); } [data-theme="k"] .mc-tod-afternoon { border-color: hsl(var(--dot-afternoon)); } [data-theme="k"] .mc-tod-evening { border-color: hsl(var(--dot-evening)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}

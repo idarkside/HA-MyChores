@@ -1,0 +1,7 @@
+build_from:
+  amd64: ghcr.io/home-assistant/amd64-base:3.21
+  aarch64: ghcr.io/home-assistant/aarch64-base:3.21
+labels:
+  org.opencontainers.image.title: MyChores for Home Assistant
+  org.opencontainers.image.source: https://github.com/idarkside/HA-MyChores
+  org.opencontainers.image.licenses: MIT

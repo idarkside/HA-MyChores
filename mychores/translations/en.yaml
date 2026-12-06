@@ -1,0 +1,18 @@
+configuration:
+  log_level:
+    name: Log level
+    description: How much MyChores writes to the add-on log. "info" is right for most homes; use "debug" when something isn't working.
+  external_url:
+    name: External URL
+    description: The HTTPS address you open MyChores at (for example https://chores.example.com). Used for links in notifications. Leave empty if unsure.
+  unifi_host:
+    name: UniFi controller address
+    description: Optional. Only needed to switch Wi-Fi networks on a UniFi controller directly instead of through Home Assistant entities, for example 192.168.1.1.
+  unifi_api_key:
+    name: UniFi API key
+    description: Optional. A UniFi Network API key (Settings > Control Plane > Integrations).
+  unifi_site:
+    name: UniFi site
+    description: Optional. The UniFi site name; "default" if left empty.
+network:
+  3000/tcp: Web interface. Put your own HTTPS (reverse proxy) in front for phones and notifications.

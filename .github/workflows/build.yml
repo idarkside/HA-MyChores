@@ -1,0 +1,131 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["app/**", "mychores/**", ".github/workflows/build.yml", ".dockerignore"]
+  pull_request:
+    paths: ["app/**", "mychores/**", ".github/workflows/build.yml", ".dockerignore"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test, type-check and build the app
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: testroot
+          MARIADB_DATABASE: mychores_test
+          MARIADB_USER: mychores
+          MARIADB_PASSWORD: testpass
+        ports: ["33306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  lint:
+    name: Lint the add-on
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: frenck/action-addon-linter@v2
+        with:
+          path: ./mychores
+
+  image:
+    name: Image (${{ matrix.arch }})
+    needs: [test, lint]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read name, version and base image
+        id: info
+        run: |
+          image="$(yq -r '.image // ""' mychores/config.yaml)"
+          version="$(yq -r '.version' mychores/config.yaml)"
+          base="$(yq -r '.build_from.${{ matrix.arch }}' mychores/build.yaml)"
+          push=false
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            if [ -z "$image" ] || [[ "$image" == *OWNER* ]]; then
+              echo "::warning file=mychores/config.yaml::Set image: in mychores/config.yaml (replace OWNER) to publish images. Building without pushing."
+            else
+              push=true
+            fi
+          fi
+          name="${image//\{arch\}/${{ matrix.arch }}}"
+          [ -n "$name" ] && [[ "$name" != *OWNER* ]] || name="local/${{ matrix.arch }}-addon-mychores"
+          name="$(echo "$name" | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "name=$name"
+            echo "version=$version"
+            echo "base=$base"
+            echo "push=$push"
+          } >> "$GITHUB_OUTPUT"
+          echo "### ${{ matrix.arch }}: \`$name:$version\` (push: $push)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - if: steps.info.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: mychores/Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            BUILD_FROM=${{ steps.info.outputs.base }}
+            BUILD_VERSION=${{ steps.info.outputs.version }}
+          labels: |
+            io.hass.arch=${{ matrix.arch }}
+            io.hass.version=${{ steps.info.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          push: ${{ steps.info.outputs.push == 'true' }}
+          tags: |
+            ${{ steps.info.outputs.name }}:${{ steps.info.outputs.version }}
+            ${{ steps.info.outputs.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}

@@ -1,0 +1,27 @@
+name: MyChores
+version: "0.1.0"
+slug: mychores
+description: Kids tick off chores to earn their Wi-Fi, switched through Home Assistant
+url: https://github.com/idarkside/HA-MyChores
+arch:
+  - amd64
+  - aarch64
+init: false
+homeassistant_api: true
+services:
+  - mysql:need
+ports:
+  3000/tcp: 8095
+ports_description:
+  3000/tcp: Web interface (put your own HTTPS in front of it)
+webui: http://[HOST]:[PORT:3000]
+options:
+  log_level: info
+schema:
+  log_level: list(trace|debug|info|notice|warning|error|fatal)?
+  external_url: url?
+  unifi_host: str?
+  unifi_api_key: password?
+  unifi_site: str?
+# CI reads this and version. make-local-addon.ps1 removes it for local builds.
+image: ghcr.io/idarkside/{arch}-addon-mychores
