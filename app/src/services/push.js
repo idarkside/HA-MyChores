@@ -57,7 +57,7 @@ async function setPrefs(query, userId, prefs) {
   for (const t of Object.keys(TYPES)) if (typeof prefs?.[t] === "boolean") clean[t] = prefs[t];
   const merged = { ...(await getPrefs(query, userId)), ...clean };
   await query(
-    "INSERT INTO NotificationPrefs (user_id, prefs) VALUES (?, ?) ON DUPLICATE KEY UPDATE prefs = VALUES(prefs)",
+    "INSERT INTO NotificationPrefs (user_id, prefs) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET prefs = excluded.prefs",
     [userId, JSON.stringify(merged)]
   );
   return merged;

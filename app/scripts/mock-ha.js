@@ -37,7 +37,6 @@ async function startMockHA({ token = "test-token", port = 0, host = "127.0.0.1",
 
       if (supervisor) {
         const ok = data => send(res, 200, { result: "ok", data });
-        if (req.method === "GET" && p === "/services/mysql") return supervisor.mysql ? ok(supervisor.mysql) : send(res, 400, { result: "error", message: "Service not available" });
         if (req.method === "GET" && p === "/addons/self/options/config") return ok(supervisor.options || {});
         if (req.method === "GET" && p === "/addons/self/info") return ok({ name: "MyChores", slug: "mychores", version: "test", options: supervisor.options || {} });
         if (p.startsWith("/core/api/") || p === "/core/api") p = p.slice("/core".length);
@@ -118,15 +117,13 @@ async function startMockHA({ token = "test-token", port = 0, host = "127.0.0.1",
 module.exports = { startMockHA };
 
 if (require.main === module) {
-  // MOCK_SUPERVISOR=1 also fakes the Supervisor (MOCK_MYSQL_*, MOCK_OPTIONS as JSON).
+  // MOCK_SUPERVISOR=1 also fakes the Supervisor (MOCK_OPTIONS as JSON).
   const env = process.env;
   startMockHA({
     port: Number(env.PORT) || 8123,
     host: env.HOST || "127.0.0.1",
     token: env.MOCK_HA_TOKEN || "dev",
     supervisor: env.MOCK_SUPERVISOR === "1" ? {
-      // leave MOCK_MYSQL_HOST unset to act as if MariaDB isn't installed
-      mysql: env.MOCK_MYSQL_HOST ? { host: env.MOCK_MYSQL_HOST, port: Number(env.MOCK_MYSQL_PORT) || 3306, username: env.MOCK_MYSQL_USER, password: env.MOCK_MYSQL_PASSWORD } : null,
       options: JSON.parse(env.MOCK_OPTIONS || "{}"),
     } : null,
     states: {

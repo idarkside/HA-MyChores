@@ -71,10 +71,9 @@ npm install
 npm run dev
 ```
 
-The app needs a MySQL/MariaDB database (`MYSQL_HOST`, `MYSQL_PORT`,
-`MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`). Use a throwaway local
-database for development. Secrets are generated on first start into
-`DATA_DIR` (default `app/data/`, which git ignores).
+The database is SQLite, in `DATA_DIR/mychores.db`. Secrets are generated on
+first start into the same folder. `DATA_DIR` defaults to `app/data/`, which git
+ignores.
 
 Outside the add-on, Home Assistant is reached with `HA_URL` and `HA_TOKEN`.
 For development, run the mock instead of a real Home Assistant:
@@ -85,13 +84,8 @@ npm run typecheck
 npm run build
 ```
 
-Tests use the mock Home Assistant and a throwaway MariaDB on port 33306.
-The integration tests are skipped if that database isn't running, and they
-refuse to run unless the database's name contains "test".
-
-```powershell
-docker run -d --rm --name mychores-test-db -e MARIADB_ROOT_PASSWORD=testroot -e MARIADB_DATABASE=mychores_test -e MARIADB_USER=mychores -e MARIADB_PASSWORD=testpass -p 127.0.0.1:33306:3306 mariadb:11
-```
+Tests use the mock Home Assistant and a fresh SQLite database in a temp
+folder, so they need nothing else running.
 
 ```powershell
 npm test

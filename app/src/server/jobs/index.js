@@ -24,7 +24,7 @@ async function startJobs() {
   if (g.__mychoresJobs) return;
   g.__mychoresJobs = true;
 
-  // Wait for the database (the MariaDB add-on may still be starting).
+  // Keep trying if the database file can't be opened yet.
   for (let attempt = 1; ; attempt++) {
     try {
       await ready();

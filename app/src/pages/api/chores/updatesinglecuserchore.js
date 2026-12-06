@@ -16,7 +16,7 @@ export default withAuth(async (req, res) => {
 
   const done = req.body?.is_done === undefined ? !Number(rows[0].is_done) : !!req.body.is_done;
   await query(
-    "UPDATE UserChores SET is_done = ?, is_confirmed = IF(?, is_confirmed, 0), date_updated = ? WHERE user_chore_id = ?",
+    "UPDATE UserChores SET is_done = ?, is_confirmed = CASE WHEN ? THEN is_confirmed ELSE 0 END, date_updated = ? WHERE user_chore_id = ?",
     [done ? 1 : 0, done ? 1 : 0, new Date(), id]
   );
   res.status(200).json({ success: true, is_done: done });

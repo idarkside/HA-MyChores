@@ -76,10 +76,10 @@ async function save(query, userId, input) {
   await query(
     `INSERT INTO UserPcs (user_id, host, port, vnc_password, pin, press_enter, lock_keys, lock_when_time_ends, locked_sensor)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE host = VALUES(host), port = VALUES(port),
-       vnc_password = COALESCE(VALUES(vnc_password), vnc_password), pin = COALESCE(VALUES(pin), pin),
-       press_enter = VALUES(press_enter), lock_keys = VALUES(lock_keys),
-       lock_when_time_ends = VALUES(lock_when_time_ends), locked_sensor = VALUES(locked_sensor)`,
+     ON CONFLICT (user_id) DO UPDATE SET host = excluded.host, port = excluded.port,
+       vnc_password = COALESCE(excluded.vnc_password, vnc_password), pin = COALESCE(excluded.pin, pin),
+       press_enter = excluded.press_enter, lock_keys = excluded.lock_keys,
+       lock_when_time_ends = excluded.lock_when_time_ends, locked_sensor = excluded.locked_sensor`,
     [userId, v.host, v.port, v.password ? seal(v.password) : null, v.pin ? seal(v.pin) : null, v.pressEnter ? 1 : 0, v.lockKeys, v.lockWhenTimeEnds ? 1 : 0, v.sensor]
   );
   return summary(await getPc(query, userId));
@@ -192,7 +192,7 @@ async function unlock(query, user, { by = null } = {}) {
     s.close();
   }
 
-  await query("UPDATE UserPcs SET unlocked_at = NOW(), unlocked_by_parent = ?, lock_tries = 0 WHERE user_id = ?", [by ? 1 : 0, user.user_id]);
+  await query("UPDATE UserPcs SET unlocked_at = CURRENT_TIMESTAMP, unlocked_by_parent = ?, lock_tries = 0 WHERE user_id = ?", [by ? 1 : 0, user.user_id]);
   logUserActivity(query, user.user_id, "pc", by ? `PC unlocked by ${by}` : "unlocked their PC");
   fire("mychores_pc_unlocked", user, { by: by || user.name });
   return { success: true };

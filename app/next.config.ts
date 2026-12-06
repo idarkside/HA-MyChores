@@ -8,8 +8,8 @@ const nextConfig: NextConfig = {
   basePath: basePath || undefined,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   poweredByHeader: false,
-  // mysql2 and web-push are server-only and use Node built-ins.
-  serverExternalPackages: ["mysql2", "web-push", "node-cron"],
+  // Server-only packages. better-sqlite3 is a native module.
+  serverExternalPackages: ["better-sqlite3", "web-push", "node-cron"],
 };
 
 export default nextConfig;

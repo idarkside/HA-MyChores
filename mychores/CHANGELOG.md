@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- MyChores no longer needs the MariaDB add-on. Its database is now a file in
+  its own add-on data, so a backup of the MyChores add-on includes everything.
+
 ## 0.3.1
 
 - The web UI now uses port 28095 by default instead of 8095, which Music

@@ -31,7 +31,7 @@ async function ensureDefaultSchedule(userId) {
   for (const day of DAYS) {
     for (const [tod, [s, e, hs, he]] of Object.entries(DEFAULT_SLOTS)) {
       await query(
-        `INSERT IGNORE INTO InternetSchedules (user_id, day, time_of_day, start_time, end_time, holiday_start_time, holiday_end_time)
+        `INSERT OR IGNORE INTO InternetSchedules (user_id, day, time_of_day, start_time, end_time, holiday_start_time, holiday_end_time)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [userId, day, tod, s, e, hs, he]
       );
@@ -55,7 +55,7 @@ async function createUser({ username, password, name, isAdmin = false, dob = nul
     if (!isAdmin) await ensureDefaultSchedule(result.insertId);
     return result.insertId;
   } catch (e) {
-    if (e?.code === "ER_DUP_ENTRY") throw Object.assign(new Error("That username is taken."), { status: 409 });
+    if (e?.code === "SQLITE_CONSTRAINT_UNIQUE") throw Object.assign(new Error("That username is taken."), { status: 409 });
     throw e;
   }
 }

@@ -26,7 +26,7 @@ function notifyJobGaveUp(job) {
 // Jobs stuck 'active' after a crash or restart.
 async function recoverOrphanedJobs() {
   const [orphans] = await query(
-    "SELECT id, user, task_type, attempts FROM Queue WHERE status = 'active' AND updated_at < NOW() - INTERVAL ? MINUTE",
+    "SELECT id, user, task_type, attempts FROM Queue WHERE status = 'active' AND updated_at < datetime('now', '-' || ? || ' minutes')",
     [STUCK_JOB_MINUTES]
   );
   for (const job of orphans) {
@@ -37,7 +37,7 @@ async function recoverOrphanedJobs() {
       continue;
     }
     console.log(`Recovering job ${job.id} (${job.task_type} for ${job.user}): active for over ${STUCK_JOB_MINUTES} minutes`);
-    await query("UPDATE Queue SET status = 'failed', attempts = attempts + 1, next_attempt_at = NOW() WHERE id = ? AND status = 'active'", [job.id]);
+    await query("UPDATE Queue SET status = 'failed', attempts = attempts + 1, next_attempt_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'", [job.id]);
   }
 }
 
@@ -45,7 +45,7 @@ async function recoverOrphanedJobs() {
 async function getNextJob(excludeIds) {
   const [jobs] = await query(
     `SELECT * FROM Queue
-     WHERE (status = 'pending' OR (status = 'failed' AND next_attempt_at IS NOT NULL AND next_attempt_at <= NOW()))
+     WHERE (status = 'pending' OR (status = 'failed' AND next_attempt_at IS NOT NULL AND next_attempt_at <= CURRENT_TIMESTAMP))
      ${excludeIds.length ? "AND id NOT IN (?)" : ""}
      ORDER BY status = 'failed', id ASC
      LIMIT 1`,
@@ -69,7 +69,7 @@ async function handleJobFailure(job) {
     await query("DELETE FROM Queue WHERE id = ?", [job.id]);
     return;
   }
-  await query("UPDATE Queue SET status = 'failed', attempts = attempts + 1, next_attempt_at = NOW() + INTERVAL 2 MINUTE WHERE id = ?", [job.id]);
+  await query("UPDATE Queue SET status = 'failed', attempts = attempts + 1, next_attempt_at = datetime('now', '+2 minutes') WHERE id = ?", [job.id]);
 }
 
 async function setRecorded(userId, enabled) {

@@ -14,14 +14,14 @@ async function getFlag(name, fallback = false) {
 
 async function setString(name, value) {
   await query(
-    "INSERT INTO SystemSettings (name, String) VALUES (?, ?) ON DUPLICATE KEY UPDATE String = VALUES(String)",
+    "INSERT INTO SystemSettings (name, String) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET String = excluded.String",
     [name, value]
   );
 }
 
 async function setFlag(name, value) {
   await query(
-    "INSERT INTO SystemSettings (name, Status) VALUES (?, ?) ON DUPLICATE KEY UPDATE Status = VALUES(Status)",
+    "INSERT INTO SystemSettings (name, Status) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET Status = excluded.Status",
     [name, value ? 1 : 0]
   );
 }

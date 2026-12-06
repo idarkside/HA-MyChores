@@ -3,7 +3,8 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.21
 
 FROM ${BUILD_FROM} AS build
-RUN apk add --no-cache nodejs npm
+# python3, make and g++ only if better-sqlite3 has no prebuilt binary for this Node
+RUN apk add --no-cache nodejs npm python3 make g++
 WORKDIR /src
 COPY app/package.json app/package-lock.json ./
 RUN npm ci --no-audit --no-fund

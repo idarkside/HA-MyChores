@@ -1,4 +1,4 @@
-// Needs a throwaway MariaDB on 127.0.0.1:33306 (see README). Skipped if it isn't running.
+// Runs against a fresh SQLite database in a temp folder.
 
 const test = require("node:test");
 // Keep app logs off stdout, the test runner uses it.
@@ -7,17 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const mysql = require("mysql2/promise");
 const { startMockHA } = require("../scripts/mock-ha");
-
-const DB = {
-  host: process.env.TEST_MYSQL_HOST || "127.0.0.1",
-  port: Number(process.env.TEST_MYSQL_PORT) || 33306,
-  user: process.env.TEST_MYSQL_USER || "mychores",
-  password: process.env.TEST_MYSQL_PASSWORD || "testpass",
-  database: process.env.TEST_MYSQL_DATABASE || "mychores_test",
-};
-if (!/test/i.test(DB.database)) throw new Error(`Refusing to run against "${DB.database}": the test database's name must contain "test"`);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(check, ms = 5000) {
@@ -29,34 +19,16 @@ async function until(check, ms = 5000) {
   return false;
 }
 
-async function resetDatabase() {
-  const conn = await mysql.createConnection(DB);
-  try {
-    const [tables] = await conn.query("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = ?", [DB.database]);
-    await conn.query("SET FOREIGN_KEY_CHECKS = 0");
-    for (const { t } of tables) await conn.query(`DROP TABLE \`${t}\``);
-    return true;
-  } finally {
-    await conn.end();
-  }
-}
-
-let reachable = true;
 let ha, db, time, users, status, generate, drainQueue, query, setup, publish, kidId, choreIds;
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "mychores-test-"));
 
 test.before(async () => {
-  try { await resetDatabase(); } catch (e) {
-    reachable = false;
-    console.error(`⏭️  Skipping integration tests: test database not reachable (${e.code || e.message})`);
-    return;
-  }
   ha = await startMockHA({ token: "it", lagMs: 300, states: {
     "switch.kid_wifi": { state: "off", attributes: { friendly_name: "Kid Wi-Fi" } },
     "switch.kid_tv": { state: "off", attributes: { friendly_name: "Kid TV" } },
   } });
   Object.assign(process.env, {
-    MYSQL_HOST: DB.host, MYSQL_PORT: String(DB.port), MYSQL_USER: DB.user, MYSQL_PASSWORD: DB.password, MYSQL_DATABASE: DB.database,
-    HA_URL: ha.url, HA_TOKEN: "it", DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "mychores-test-")),
+    HA_URL: ha.url, HA_TOKEN: "it", DATA_DIR: dataDir,
   });
   delete process.env.SUPERVISOR_TOKEN;
   db = require("../src/server/db");
@@ -78,11 +50,11 @@ test.before(async () => {
 
 test.after(async () => {
   if (ha) await ha.close();
-  if (db) await db.getPool().end();
+  if (db) db.close();
+  fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
 test("first run: setup creates the household and first parent, once", async t => {
-  if (!reachable) return t.skip("no test database");
   assert.equal(await setup.setupNeeded(), true);
   await assert.rejects(setup.runSetup({ household: "  ", name: "Pat", username: "pat", password: "secret1" }), e => e.status === 400);
   // Two at once (say, two phones): exactly one wins.
@@ -100,7 +72,6 @@ test("first run: setup creates the household and first parent, once", async t =>
 });
 
 test("a child with chores, a schedule and a switch", async t => {
-  if (!reachable) return t.skip("no test database");
   kidId = await users.createUser({ username: "kid", password: "pass1234", name: "Kid" });
   // One all-day slot today, so the result doesn't depend on when the test runs.
   await query("DELETE FROM InternetSchedules WHERE user_id = ?", [kidId]);
@@ -120,14 +91,13 @@ test("a child with chores, a schedule and a switch", async t => {
 
 // What the "tick a chore" API route does: update, then re-check straight away.
 async function tick(id, done = true) {
-  await query("UPDATE UserChores SET is_done = ?, date_updated = NOW() WHERE user_chore_id = ?", [done ? 1 : 0, id]);
+  await query("UPDATE UserChores SET is_done = ?, date_updated = CURRENT_TIMESTAMP WHERE user_chore_id = ?", [done ? 1 : 0, id]);
   await status.reconcileUserById(query, kidId, done ? "chore ticked" : "chore unticked");
 }
 const lastLog = async () => (await query("SELECT * FROM internet_automation_logs WHERE user_id = ? ORDER BY id DESC LIMIT 1", [kidId]))[0][0];
 const queued = async () => (await query("SELECT * FROM Queue WHERE user_id = ?", [kidId]))[0];
 
 test("nothing switches while chores are left", async t => {
-  if (!reachable) return t.skip("no test database");
   await tick(choreIds[0]);
   assert.equal((await queued()).length, 0);
   assert.equal(ha.serviceCalls().length, 0);
@@ -135,7 +105,6 @@ test("nothing switches while chores are left", async t => {
 });
 
 test("ticking the last chore turns the switch on within seconds", async t => {
-  if (!reachable) return t.skip("no test database");
   const started = Date.now();
   await tick(choreIds[1]);
   assert.ok(await until(async () => ha.state("switch.kid_wifi") === "on" && (await queued()).length === 0), "switch.kid_wifi should be on and the queue empty");
@@ -155,7 +124,6 @@ test("ticking the last chore turns the switch on within seconds", async t => {
 });
 
 test("the child's sensors are published to Home Assistant", async t => {
-  if (!reachable) return t.skip("no test database");
   const progress = ha.entity("sensor.mychores_kid_progress");
   assert.equal(progress.state, "100");
   assert.equal(progress.attributes.done, 2);
@@ -169,7 +137,6 @@ test("the child's sensors are published to Home Assistant", async t => {
 });
 
 test("chore events reach Home Assistant", async t => {
-  if (!reachable) return t.skip("no test database");
   assert.equal(await publish.choreEvent(query, choreIds[1], "ticked", { name: "Kid", isAdmin: false }), true);
   const e = ha.events.at(-1);
   assert.equal(e.event_type, "mychores_chore_ticked");
@@ -185,7 +152,6 @@ test("chore events reach Home Assistant", async t => {
 });
 
 test("sensors come back after Home Assistant restarts", async t => {
-  if (!reachable) return t.skip("no test database");
   ha.remove("sensor.mychores_kid_progress");
   ha.remove("binary_sensor.mychores_kid_wifi_earned");
   await require("../src/server/jobs/access-check").checkAllUsers();
@@ -194,7 +160,6 @@ test("sensors come back after Home Assistant restarts", async t => {
 });
 
 test("unticking turns it off again", async t => {
-  if (!reachable) return t.skip("no test database");
   await tick(choreIds[1], false);
   assert.ok(await until(async () => ha.state("switch.kid_wifi") === "off" && (await queued()).length === 0));
   assert.equal(ha.state("sensor.mychores_kid_progress"), "50");
@@ -203,7 +168,6 @@ test("unticking turns it off again", async t => {
 });
 
 test("an entity switched by hand in HA is put right, and partly-on counts as wrong", async t => {
-  if (!reachable) return t.skip("no test database");
   await users.setUserEntities(kidId, ["switch.kid_wifi", "switch.kid_tv"]);
   ha.set("switch.kid_tv", "on"); // someone turned the TV on in Home Assistant
   await status.reconcileUserById(query, kidId, "test");
@@ -212,7 +176,6 @@ test("an entity switched by hand in HA is put right, and partly-on counts as wro
 });
 
 test("a failed switch is retried later, not lost", async t => {
-  if (!reachable) return t.skip("no test database");
   ha.options.failServices = true;
   try {
     await tick(choreIds[1]);
@@ -224,13 +187,12 @@ test("a failed switch is retried later, not lost", async t => {
     ha.options.failServices = false;
   }
   // Make the retry due now instead of in 2 minutes.
-  await query("UPDATE Queue SET next_attempt_at = NOW() WHERE user_id = ?", [kidId]);
+  await query("UPDATE Queue SET next_attempt_at = CURRENT_TIMESTAMP WHERE user_id = ?", [kidId]);
   await drainQueue();
   assert.ok(await until(async () => ha.state("switch.kid_wifi") === "on" && ha.state("switch.kid_tv") === "on" && (await queued()).length === 0));
 });
 
 test("nothing assigned: nothing is switched or queued", async t => {
-  if (!reachable) return t.skip("no test database");
   await users.setUserEntities(kidId, []);
   const before = ha.serviceCalls().length;
   await tick(choreIds[1], false);
@@ -239,7 +201,6 @@ test("nothing assigned: nothing is switched or queued", async t => {
 });
 
 test("vacuum: a room per child, kept apart from Wi-Fi, and 'only after chores'", async t => {
-  if (!reachable) return t.skip("no test database");
   const vacuum = require("../src/services/vacuum");
   const settings = require("../src/server/settings");
   ha.set("vacuum.robot", "docked", { friendly_name: "Robot vacuum" });
@@ -270,7 +231,6 @@ test("vacuum: a room per child, kept apart from Wi-Fi, and 'only after chores'",
 });
 
 test("PC: PIN saved encrypted, unlocked over VNC under the Wi-Fi rules, locked when time is up", async t => {
-  if (!reachable) return t.skip("no test database");
   process.env.PC_WAKE_MS = "50";
   const pc = require("../src/services/pc");
   const { startMockVnc } = require("../scripts/mock-vnc");
@@ -331,7 +291,7 @@ test("PC: PIN saved encrypted, unlocked over VNC under the Wi-Fi rules, locked w
     // A wrong VNC password: the error says so, and failed auto-locks are counted.
     await pc.save(query, kidId, { host: vnc.host, port: vnc.port, vnc_password: "nope" });
     await assert.rejects(pc.test(query, kidId, { host: vnc.host, port: vnc.port }), { status: 502, message: /password was wrong/ });
-    await query("UPDATE UserPcs SET unlocked_at = NOW(), unlocked_by_parent = 0 WHERE user_id = ?", [kidId]);
+    await query("UPDATE UserPcs SET unlocked_at = CURRENT_TIMESTAMP, unlocked_by_parent = 0 WHERE user_id = ?", [kidId]);
     await pc.autoLock(query, await kid(), { enabled: false });
     assert.equal((await row()).lock_tries, 1);
 
@@ -344,7 +304,6 @@ test("PC: PIN saved encrypted, unlocked over VNC under the Wi-Fi rules, locked w
 });
 
 test("renaming a child moves their sensors; deleting removes them", async t => {
-  if (!reachable) return t.skip("no test database");
   await query("UPDATE Users SET username = 'sam.k' WHERE user_id = ?", [kidId]);
   await status.reconcileUserById(query, kidId, "renamed");
   assert.equal(ha.entity("sensor.mychores_kid_progress"), undefined);

@@ -29,7 +29,7 @@ export default withAuth(async (req, res) => {
     if (mode !== undefined) { sets.push("color_mode = ?"); vals.push(mode); }
     if (accent !== undefined) { sets.push("primary_color = ?"); vals.push(accent || "#000000"); }
     if (!sets.length) return res.status(400).json({ error: "Nothing to update." });
-    await query("INSERT IGNORE INTO UserPreferences (user_id) VALUES (?)", [userId]);
+    await query("INSERT OR IGNORE INTO UserPreferences (user_id) VALUES (?)", [userId]);
     await query(`UPDATE UserPreferences SET ${sets.join(", ")} WHERE user_id = ?`, [...vals, userId]);
     return res.status(200).json({ success: true });
   }

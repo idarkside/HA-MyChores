@@ -12,15 +12,12 @@ otherwise.
 
 ## Installing
 
-1. **Install MariaDB.** In Home Assistant go to **Settings > Add-ons > Add-on
-   store**, install the official **MariaDB** add-on and start it. You don't
-   need to change its options: MyChores finds its login automatically and
-   creates its own `mychores` database.
-2. **Add this repository.** In the add-on store open **⋮ > Repositories** and
-   add `https://github.com/idarkside/HA-MyChores`.
-3. **Install MyChores** from the list, then press **Start**. Turn on
+1. **Add this repository.** In Home Assistant go to **Settings > Add-ons > Add-on
+   store**, open **⋮ > Repositories** and add
+   `https://github.com/idarkside/HA-MyChores`.
+2. **Install MyChores** from the list, then press **Start**. Turn on
    **Watchdog** so it's restarted if it ever stops.
-4. **Open the web UI** (**Open web UI**, or `http://<home-assistant>:28095`).
+3. **Open the web UI** (**Open web UI**, or `http://<home-assistant>:28095`).
 
 If it won't start because the port is already in use, another add-on has
 it. Pick another port under **Configuration > Network**, then start it again.
@@ -281,17 +278,12 @@ The timezone comes from Home Assistant (**Settings > System > General**).
 
 ## Backups
 
-MyChores' sign-in and notification keys, and the key for saved PC PINs, are in
-the add-on's own data, and
-everything else is in the MariaDB add-on. Include **both add-ons** in your Home
-Assistant backups. Restoring only MyChores without MariaDB loses the chores and
-accounts; restoring only MariaDB signs everyone out, phones need to turn
-notifications on again, and PC PINs need entering again.
+Everything MyChores keeps is in its own add-on data: the database
+(`mychores.db`) and the keys for sign-in, notifications and saved PC PINs.
+A Home Assistant backup that includes the MyChores add-on has all of it.
 
 ## Troubleshooting
 
-- **"MyChores needs the MariaDB add-on"** in the log: install and start the
-  MariaDB add-on, then start MyChores again.
 - **A child's Wi-Fi isn't switching:** open **Wi-Fi and queue** in MyChores. It
   shows each child's entities and their live state, and any change that's
   waiting or being retried. A change that fails is retried every two minutes,
@@ -313,6 +305,6 @@ notifications on again, and PC PINs need entering again.
 
 ## Without Home Assistant
 
-The same image runs in plain Docker with your own MariaDB or MySQL. Home
-Assistant is then reached with a URL and a long-lived access token. See
+The same image runs in plain Docker, with the database in its `/data`
+volume. Home Assistant is then reached with a URL and a long-lived access token. See
 `docker-compose.example.yml` in the repository.

@@ -1,5 +1,5 @@
-# Plain Docker. Needs a .env with MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, HA_URL, HA_TOKEN.
-# Use aarch64-addon-mychores on ARM.
+# Plain Docker. Needs a .env with HA_URL and HA_TOKEN.
+# Use aarch64-addon-mychores on ARM. The database is a file in the data volume.
 
 services:
   mychores:
@@ -11,17 +11,9 @@ services:
     #   args:
     #     BUILD_FROM: ghcr.io/home-assistant/amd64-base:3.21
     restart: unless-stopped
-    depends_on:
-      mariadb:
-        condition: service_healthy
     ports:
       - "28095:3000"
     environment:
-      MYSQL_HOST: mariadb
-      MYSQL_PORT: "3306"
-      MYSQL_USER: mychores
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
-      MYSQL_DATABASE: mychores
       HA_URL: ${HA_URL:-}
       HA_TOKEN: ${HA_TOKEN:-}
       # until HA gives the timezone
@@ -41,22 +33,5 @@ services:
       retries: 3
       start_period: 30s
 
-  mariadb:
-    image: mariadb:11
-    restart: unless-stopped
-    environment:
-      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
-      MARIADB_DATABASE: mychores
-      MARIADB_USER: mychores
-      MARIADB_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
-    volumes:
-      - mariadb-data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
 volumes:
   mychores-data:
-  mariadb-data:

@@ -19,7 +19,7 @@ export default withAuth(async (req, res) => {
       [String(b.name).slice(0, 64), String(b.username).trim(), b.dob ? String(b.dob).slice(0, 10) : null, unifiWlanId, unifiWlanName, b.id]
     );
   } catch (e) {
-    if (e?.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "That username is taken." });
+    if (e?.code === "SQLITE_CONSTRAINT_UNIQUE") return res.status(409).json({ error: "That username is taken." });
     throw e;
   }
   if (Array.isArray(b.ha_entities)) await setUserEntities(b.id, b.ha_entities);

@@ -1,63 +1,91 @@
-// Shared MySQL/MariaDB pool. Sessions run in UTC; DATE columns come back as strings.
+// SQLite database in DATA_DIR/mychores.db. query() gives [rows] for reads and
+// [{ affectedRows, insertId }] for writes.
+// Timestamps are stored as UTC "YYYY-MM-DD HH:MM:SS" and come back as Dates.
 
-const mysql = require("mysql2/promise");
+const fs = require("fs");
+const path = require("path");
+const Database = require("better-sqlite3");
 const { ensureSchema } = require("./schema");
 
-function createPool() {
-  const pool = mysql.createPool({
-    host: process.env.MYSQL_HOST || "127.0.0.1",
-    port: Number(process.env.MYSQL_PORT) || 3306,
-    user: process.env.MYSQL_USER,
-    password: process.env.MYSQL_PASSWORD,
-    database: process.env.MYSQL_DATABASE || "mychores",
-    waitForConnections: true,
-    connectionLimit: 8,
-    queueLimit: 0,
-    timezone: "Z",
-    dateStrings: ["DATE"],
-    charset: "utf8mb4",
-  });
-  pool.on("connection", conn => conn.query("SET time_zone = '+00:00'"));
-  return pool;
+function dbFile() {
+  const dir = process.env.DATA_DIR || path.join(process.cwd(), "data");
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, "mychores.db");
 }
 
-function getPool() {
+function getDb() {
   const g = globalThis;
-  if (!g.__mychoresPool) g.__mychoresPool = createPool();
-  return g.__mychoresPool;
+  if (!g.__mychoresDb) {
+    const db = new Database(dbFile());
+    db.pragma("journal_mode = WAL");
+    db.pragma("busy_timeout = 5000");
+    g.__mychoresDb = db;
+  }
+  return g.__mychoresDb;
 }
 
-const rawQuery = (sql, params) => getPool().query(sql, params);
+const sqlTime = d => d.toISOString().slice(0, 19).replace("T", " ");
 
-// Fine to fail if the account can't create databases; it must exist already then.
-async function createDatabaseIfMissing() {
-  const name = process.env.MYSQL_DATABASE || "mychores";
-  if (!/^[A-Za-z0-9_]{1,64}$/.test(name)) throw new Error(`MYSQL_DATABASE "${name}" may only use letters, numbers and _`);
-  let conn;
-  try {
-    conn = await mysql.createConnection({
-      host: process.env.MYSQL_HOST || "127.0.0.1",
-      port: Number(process.env.MYSQL_PORT) || 3306,
-      user: process.env.MYSQL_USER,
-      password: process.env.MYSQL_PASSWORD,
-    });
-    const [rows] = await conn.query("SHOW DATABASES LIKE ?", [name]);
-    if (!rows.length) {
-      await conn.query(`CREATE DATABASE \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-      console.log(`Created database ${name}`);
+function toParam(v) {
+  if (v === undefined || v === null) return null;
+  if (v instanceof Date) return sqlTime(v);
+  if (typeof v === "boolean") return v ? 1 : 0;
+  return v;
+}
+
+// "IN (?)" with an array gets one placeholder per item.
+function expand(sql, params = []) {
+  if (!params.some(Array.isArray)) return { sql, params: params.map(toParam) };
+  const out = [];
+  let i = 0;
+  let quoted = false;
+  let text = "";
+  for (const ch of sql) {
+    if (ch === "'") quoted = !quoted;
+    if (ch === "?" && !quoted) {
+      const p = params[i++];
+      if (Array.isArray(p)) {
+        if (p.length) { text += p.map(() => "?").join(", "); out.push(...p.map(toParam)); }
+        else text += "NULL";
+      } else { text += "?"; out.push(toParam(p)); }
+      continue;
     }
-  } catch (e) {
-    if (e.code === "ECONNREFUSED" || e.code === "ENOTFOUND" || e.code === "ETIMEDOUT") throw e;
-    console.error(`Couldn't check or create database ${name} (${e.code || e.message}); assuming it exists`);
-  } finally {
-    if (conn) await conn.end().catch(() => {});
+    text += ch;
   }
+  return { sql: text, params: out };
+}
+
+const statements = new Map();
+function prepare(sql) {
+  let stmt = statements.get(sql);
+  if (!stmt) {
+    if (statements.size > 500) statements.clear();
+    stmt = getDb().prepare(sql);
+    const times = stmt.reader ? stmt.columns().filter(c => /^TIMESTAMP/i.test(c.type || "")).map(c => c.name) : [];
+    stmt = { stmt, times };
+    statements.set(sql, stmt);
+  }
+  return stmt;
+}
+
+const toDate = v => (typeof v === "string" ? new Date(v.replace(" ", "T") + "Z") : v);
+
+function rawQuery(sql, params) {
+  const x = expand(sql, params);
+  const { stmt, times } = prepare(x.sql);
+  if (stmt.reader) {
+    const rows = stmt.all(x.params);
+    if (times.length) for (const row of rows) for (const c of times) row[c] = toDate(row[c]);
+    return [rows];
+  }
+  const info = stmt.run(x.params);
+  return [{ affectedRows: info.changes, insertId: Number(info.lastInsertRowid) }];
 }
 
 function ready() {
   const g = globalThis;
   if (!g.__mychoresSchema) {
-    g.__mychoresSchema = createDatabaseIfMissing().then(() => ensureSchema(rawQuery)).catch(e => {
+    g.__mychoresSchema = Promise.resolve().then(() => ensureSchema(async (s, p) => rawQuery(s, p))).catch(e => {
       g.__mychoresSchema = null;
       throw e;
     });
@@ -70,4 +98,12 @@ async function query(sql, params) {
   return rawQuery(sql, params);
 }
 
-module.exports = { query, ready, getPool };
+function close() {
+  const g = globalThis;
+  statements.clear();
+  if (g.__mychoresDb) g.__mychoresDb.close();
+  g.__mychoresDb = null;
+  g.__mychoresSchema = null;
+}
+
+module.exports = { query, ready, close, dbFile, sqlTime };
