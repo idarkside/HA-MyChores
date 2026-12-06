@@ -3,10 +3,19 @@
 # Add-on: DB from the MariaDB add-on, settings from options. Plain Docker: env vars.
 set -e
 
+# Calls a Home Assistant service. Failures are ignored.
+ha_service() {
+  curl -fsS -m 10 -X POST -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
+    -H "Content-Type: application/json" -d "$2" \
+    "http://supervisor/core/api/services/$1" > /dev/null 2>&1 || true
+}
+
 if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
   if ! bashio::services.available "mysql"; then
+    ha_service persistent_notification/create '{"notification_id":"mychores_mariadb","title":"MyChores needs MariaDB","message":"Install and start the [MariaDB add-on](/hassio/addon/core_mariadb/info), then start MyChores again."}'
     bashio::exit.nok "MyChores needs the MariaDB add-on. Install and start it, then start MyChores again."
   fi
+  ha_service persistent_notification/dismiss '{"notification_id":"mychores_mariadb"}'
   MYSQL_HOST="$(bashio::services mysql host)"
   MYSQL_PORT="$(bashio::services mysql port)"
   MYSQL_USER="$(bashio::services mysql username)"

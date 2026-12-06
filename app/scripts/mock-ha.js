@@ -117,7 +117,8 @@ if (require.main === module) {
     host: env.HOST || "127.0.0.1",
     token: env.MOCK_HA_TOKEN || "dev",
     supervisor: env.MOCK_SUPERVISOR === "1" ? {
-      mysql: { host: env.MOCK_MYSQL_HOST, port: Number(env.MOCK_MYSQL_PORT) || 3306, username: env.MOCK_MYSQL_USER, password: env.MOCK_MYSQL_PASSWORD },
+      // leave MOCK_MYSQL_HOST unset to act as if MariaDB isn't installed
+      mysql: env.MOCK_MYSQL_HOST ? { host: env.MOCK_MYSQL_HOST, port: Number(env.MOCK_MYSQL_PORT) || 3306, username: env.MOCK_MYSQL_USER, password: env.MOCK_MYSQL_PASSWORD } : null,
       options: JSON.parse(env.MOCK_OPTIONS || "{}"),
     } : null,
     states: {

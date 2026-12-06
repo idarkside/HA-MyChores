@@ -1,7 +1,7 @@
 name: MyChores
 version: "0.1.0"
 slug: mychores
-description: Kids tick off chores to earn their Wi-Fi, switched through Home Assistant
+description: Kids earn their Wi-Fi by doing chores. Needs the MariaDB add-on.
 url: https://github.com/idarkside/HA-MyChores
 arch:
   - amd64
