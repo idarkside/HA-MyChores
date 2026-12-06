@@ -5,9 +5,6 @@ off through Home Assistant entities, so it works with any router Home Assistant
 supports. Children can also send the robot vacuum to their room, and unlock
 their PC once they've earned it.
 
-> **Later:** features removed in Phase 1 (live log, child's history and more) are listed in [LATER.md](LATER.md),
-> with notes on bringing each back through Home Assistant.
-
 ## Screenshots
 
 | A child's day | Parent overview | Choosing entities | Wi-Fi and queue |
