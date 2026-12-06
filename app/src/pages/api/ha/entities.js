@@ -1,10 +1,11 @@
 import { withAuth } from "@/server/auth";
 import { isConfigured, listSwitchableEntities, SWITCHABLE_DOMAINS } from "@/services/homeassistant";
 import { ROOM_DOMAINS, VACUUM_DOMAINS } from "@/services/vacuum";
+import { SENSOR_DOMAINS } from "@/services/pc";
 
-const LISTS = { wifi: SWITCHABLE_DOMAINS, room: ROOM_DOMAINS, vacuum: VACUUM_DOMAINS };
+const LISTS = { wifi: SWITCHABLE_DOMAINS, room: ROOM_DOMAINS, vacuum: VACUUM_DOMAINS, pc_locked: SENSOR_DOMAINS };
 
-// GET /api/ha/entities?for=wifi|room|vacuum  (parents)
+// GET /api/ha/entities?for=wifi|room|vacuum|pc_locked  (parents)
 export default withAuth(async (req, res) => {
   if (req.method !== "GET") return res.status(405).json({ error: "Method Not Allowed" });
   res.setHeader("Cache-Control", "no-store");

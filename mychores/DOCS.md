@@ -139,6 +139,90 @@ sequence:
 Each start fires `mychores_vacuum_started` with `child`, `username`,
 `user_id` and `entity_id`, and shows in the parent's recent activity.
 
+## Unlocking a child's PC
+
+Children can unlock their Windows PC from their dashboard when they're allowed
+online: chores due so far done and inside their times, or with extra time,
+the same rules as Wi-Fi. MyChores connects to a VNC server on the PC, types
+their Windows PIN on the lock screen, and locks the PC again when their time
+is up. Nothing new is installed on the PC apart from a VNC server, and
+MyChores never needs their Microsoft account password.
+
+### On the child's PC
+
+1. Give their Windows account a **PIN** (**Settings > Accounts > Sign-in
+   options > PIN (Windows Hello)**). A PIN only works on that PC, at its own
+   keyboard, so it's safe for MyChores to keep.
+2. Install a VNC server **as a Windows service**, so it can reach the lock
+   screen. With [TightVNC](https://www.tightvnc.com/), tick **Register
+   TightVNC Server as a system service** during setup. UltraVNC and TigerVNC
+   also work when installed as a service. A VNC server that only runs after
+   someone signs in can't unlock anything.
+3. Set the VNC server's password. VNC only uses the first 8 characters.
+4. Only let Home Assistant connect. In TightVNC, open **Access Control**, add
+   your Home Assistant's IP address as **Allow** and `0.0.0.0-255.255.255.255`
+   as **Deny** below it. Never forward port 5900 on your router.
+5. Give the PC a fixed IP address with a DHCP reservation in your router.
+6. Stop the PC sleeping, or wake it first with Wake-on-LAN: VNC can't reach a
+   sleeping PC. The screen turning off is fine.
+
+### In MyChores
+
+1. Open **Family**, **Edit** the child, and tap **Set up** next to
+   **Their PC**.
+2. Enter the PC's IP address (add `:port` if it isn't 5900), the VNC password
+   and their Windows PIN.
+3. Tap **Test**. MyChores logs in over VNC and disconnects without typing
+   anything, so it's safe to try while they're using it.
+4. **Save**, then try it: lock their PC, open their dashboard with **View as**
+   and tap **Unlock now**.
+
+Other settings:
+
+- **Press Enter after the PIN:** off by default, because a Windows Hello PIN
+  made of numbers signs in as soon as it's typed. Turn it on if theirs has
+  letters or doesn't sign in on its own.
+- **How to lock it:** Windows+L by default. Some PCs ignore Windows+L sent
+  over VNC. If **Lock now** doesn't lock theirs, choose **Ctrl+Alt+Del, then
+  Lock**.
+- **Lock it when their time is up:** on by default. This only applies after
+  the child unlocked it from MyChores. When a parent taps **Unlock now**, the
+  PC stays unlocked until a parent locks it.
+- **Locked sensor (optional, recommended):** a Home Assistant entity that's
+  `on` or `Locked` while the PC is locked, such as HASS.Agent's session state
+  sensor. With one, MyChores won't type the PIN into a PC that's already
+  unlocked, skips locking a locked one, and shows **Locked** or **Unlocked** on
+  the dashboard.
+
+### What children and parents see
+
+- **Children** get a **My PC** card. **Unlock my PC** works when they're
+  allowed; otherwise the card says why, for example "Finish the chores due so
+  far first."
+- **Parents** viewing a child's dashboard get **Unlock now**, which skips the
+  rules, and **Lock now**.
+- Each unlock and lock shows in the parents' recent activity.
+
+### How it works
+
+To unlock, MyChores logs in to the VNC server, presses Space to wake the
+screen and lift the lock picture, waits a moment, presses Backspace a few
+times to clear anything already typed, types the PIN, and disconnects. Without
+a locked sensor MyChores can't see the screen: if the PC is already unlocked,
+the PIN is typed into whatever is open.
+
+When a child's time is up, the minute check locks a PC they unlocked. A lock
+that fails is tried again every minute, and parents are notified after five
+tries (**A PC couldn't be locked** in Notifications).
+
+The PIN and VNC password are encrypted in the database with a key kept in the
+add-on's own data, and they're never sent back to the browser. VNC itself
+isn't encrypted, so the PIN crosses your home network as it would with any
+VNC viewer. Keep VNC on your home network only.
+
+Events: `mychores_pc_unlocked` with `child`, `username`, `user_id` and `by`,
+and `mychores_pc_locked` with `by` or `reason`.
+
 ## In Home Assistant
 
 For each child (named by their MyChores username, here `sam`):
@@ -157,7 +241,9 @@ MyChores also fires these events, each carrying `child`, `username`, `chore`,
 - `mychores_chore_sent_back`
 
 `mychores_vacuum_started` is described under
-[Vacuuming a child's room](#vacuuming-a-childs-room).
+[Vacuuming a child's room](#vacuuming-a-childs-room), and
+`mychores_pc_unlocked` and `mychores_pc_locked` under
+[Unlocking a child's PC](#unlocking-a-childs-pc).
 
 For example, to announce when Sam has finished everything:
 
@@ -192,11 +278,12 @@ The timezone comes from Home Assistant (**Settings > System > General**).
 
 ## Backups
 
-MyChores' sign-in and notification keys are in the add-on's own data, and
+MyChores' sign-in and notification keys, and the key for saved PC PINs, are in
+the add-on's own data, and
 everything else is in the MariaDB add-on. Include **both add-ons** in your Home
 Assistant backups. Restoring only MyChores without MariaDB loses the chores and
-accounts; restoring only MariaDB signs everyone out and phones need to turn
-notifications on again.
+accounts; restoring only MariaDB signs everyone out, phones need to turn
+notifications on again, and PC PINs need entering again.
 
 ## Troubleshooting
 
@@ -210,6 +297,11 @@ notifications on again.
   more detail.
 - **"is unavailable" or "not in Home Assistant":** the entity has been renamed,
   removed or its integration is offline. Pick it again under **Family > Edit**.
+- **A PC won't unlock:** tap **Test** in the child's PC settings first. "Nothing
+  answered" means the VNC server isn't running, the PC is asleep or off, or
+  its firewall is blocking port 5900. "The VNC password was wrong" means
+  what it says. If Test works but the PC stays locked, check the VNC server
+  runs as a service, and try **Press Enter after the PIN**.
 - **Notifications don't arrive on an iPhone:** they only work from the home
   screen icon, over HTTPS, on iOS 16.4 or later. Turn them off and on again in
   **Notifications** after reinstalling the icon.

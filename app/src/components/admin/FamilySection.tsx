@@ -12,6 +12,7 @@ import { post } from "@/lib/api";
 import { useAuth, type User } from "@/context/AuthContext";
 import { KidAvatar } from "./AdminOverview";
 import EntityPicker from "./EntityPicker";
+import PcDialog from "./PcDialog";
 
 export interface UnifiWlan { id: string; name: string; enabled: boolean; hidden: boolean }
 
@@ -27,6 +28,7 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
   const [adding, setAdding] = useState<null | { parent: boolean }>(null);
   const [form, setForm] = useState({ name: "", username: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [pcFor, setPcFor] = useState<User | null>(null);
   const kids = users.filter(u => !u.is_admin);
   const parents = users.filter(u => u.is_admin);
 
@@ -108,6 +110,7 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
                   @{u.username}{controlMethod === "unifi" ? ` · Wi-Fi: ${wlanFor(u) || "none"}` : ""}
                   {controlMethod === "homeassistant" ? ` · Wi-Fi: ${u.ha_entities?.length ? u.ha_entities.join(", ") : "nothing chosen"}` : ""}
                   {u.vacuum_entity ? " · Vacuum room set" : ""}
+                  {u.pc ? " · PC set up" : ""}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -164,6 +167,18 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
                     empty="Nothing chosen: no vacuum button for this child." placeholder="Search scripts, e.g. clean bedroom" />
                 </div>
               )}
+              {!users.find(u => u.user_id === edit.user_id)?.is_admin && (() => {
+                const u = users.find(x => x.user_id === edit.user_id);
+                return (
+                  <div className={field}>
+                    <Label>Their PC</Label>
+                    <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+                      <span className="min-w-0 break-words text-sm">{u?.pc ? <><b className="font-semibold">{u.pc.host}</b><span className="block text-xs text-muted-foreground">Unlocks with their PIN over VNC</span></> : <span className="text-muted-foreground">Not set up</span>}</span>
+                      <Button variant="outline" className="tap shrink-0" onClick={() => u && setPcFor(u)}>{u?.pc ? "Change" : "Set up"}</Button>
+                    </div>
+                  </div>
+                );
+              })()}
               <div className={field}><Label htmlFor="e-pass">New password (leave blank to keep)</Label><Input id="e-pass" type="password" autoComplete="new-password" className="h-11" value={edit.password} onChange={e => setEdit({ ...edit, password: e.target.value })} /></div>
             </div>
           )}
@@ -178,6 +193,9 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {pcFor && <PcDialog child={{ user_id: pcFor.user_id, name: pcFor.name || pcFor.username }} pc={users.find(u => u.user_id === pcFor.user_id)?.pc} haConnected={haConnected}
+        open={!!pcFor} onClose={() => setPcFor(null)} onSaved={GetUsers} />}
 
       <Dialog open={!!adding} onOpenChange={o => { if (!o) setAdding(null); }}>
         <DialogContent className="sm:max-w-md">

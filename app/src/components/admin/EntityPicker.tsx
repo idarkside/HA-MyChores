@@ -18,7 +18,7 @@ export function StatePill({ state }: { state: string }) {
 
 // list: which entities to offer (see /api/ha/entities). single: pick at most one.
 export default function EntityPicker({ value, onChange, list = "wifi", single = false, empty, placeholder = "Search switches, e.g. guest wifi" }: {
-  value: string[]; onChange: (ids: string[]) => void; list?: "wifi" | "room" | "vacuum"; single?: boolean; empty?: string; placeholder?: string;
+  value: string[]; onChange: (ids: string[]) => void; list?: "wifi" | "room" | "vacuum" | "pc_locked"; single?: boolean; empty?: string; placeholder?: string;
 }) {
   const [entities, setEntities] = useState<HaEntity[] | null>(null);
   const [error, setError] = useState<string | null>(null);

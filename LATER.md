@@ -9,8 +9,10 @@ Each entry says what the feature did before, and how it could work with Home
 Assistant.
 
 ## 1. PC unlock
-- **Before:** Children had an "Unlock PC" button, which appeared when their chores were done and they were inside their schedule (or had extra time). Parents had "Unlock PC now" on each child's card. Each request became a `pc_unlock` queue job that drove VNC through Selenium, and it was logged in `vnc_automation_logs`. Each child had their own VNC URL and passwords, encrypted with `CRYPTO_KEY`.
-- **With HA:** Pick a `script`, `button` or `switch` entity per child (for example Wake-on-LAN, or a HASS.Agent unlock/lock command), and call it through the same queue as Wi-Fi changes. The eligibility rule can be reused from `evaluateInternetStatus`. The PC can then be locked again when access ends. No passwords would be stored in MyChores.
+Back in 0.3.0: MyChores types the child's Windows PIN over VNC itself, with no
+Selenium or noVNC, and locks the PC again when their time is up. See
+"Unlocking a child's PC" in [mychores/DOCS.md](mychores/DOCS.md).
+Still to come: a warning a few minutes before the PC locks.
 
 ## 2. Vacuum a room
 Back in 0.2.0: a room script, button or vacuum per child, with a busy check on
@@ -18,8 +20,10 @@ the household's vacuum. See "Vacuuming a child's room" in
 [mychores/DOCS.md](mychores/DOCS.md).
 
 ## 3. Router automation (Selenium)
-- **Before:** Selenium drove the router's web page to switch internet access. The Automation tools tab had the Selenium Grid host, a command list and an "Execute command" tester.
-- **With HA:** The Home Assistant Wi-Fi method in Phase 2 replaces this for any router HA supports. What could still return is a **"Test this child's Wi-Fi"** tool in admin: switch off and on now, and show the result.
+Not coming back. Selenium drove the old Synology router's web page, from
+before the move to UniFi. The UniFi and Home Assistant Wi-Fi methods replace
+it. A **"Test this child's Wi-Fi"** button in admin (switch off and on now,
+show the result) would still be useful on its own.
 
 ## 4. Live automation log
 - **Before:** Admin and the child's dashboard showed messages streamed from the websocket server as automations ran, with filters (errors, success, general, connection).

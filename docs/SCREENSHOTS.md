@@ -26,6 +26,12 @@ a few made-up switches.
 | --- | --- | --- | --- |
 | <img src="screenshots/child-vacuum.png" width="180" alt="Vacuum my room card with the vacuum docked"> | <img src="screenshots/child-vacuum-started.png" width="180" alt="The vacuum on its way, now cleaning"> | <img src="screenshots/admin-family-edit-vacuum.png" width="180" alt="Picking the script that cleans a child's room"> | <img src="screenshots/admin-settings-vacuum.png" width="180" alt="Choosing the household's robot vacuum"> |
 
+## Unlocking a PC
+
+| Child's PC card | After unlocking | Setting up the PC | A parent's view |
+| --- | --- | --- | --- |
+| <img src="screenshots/child-pc.png" width="180" alt="My PC card with the Unlock my PC button"> | <img src="screenshots/child-pc-unlocked.png" width="180" alt="The PC unlocking, with Lock it now"> | <img src="screenshots/admin-family-edit-pc.png" width="180" alt="Entering the PC's address, VNC password and Windows PIN"> | <img src="screenshots/admin-child-pc.png" width="180" alt="A parent's Unlock now and Lock now on a child's dashboard"> |
+
 ## Parents
 
 ### Overview
@@ -72,6 +78,6 @@ For each child MyChores adds two entities. These are from the same demo:
 | `binary_sensor.mychores_alex_wifi_earned` | `off` | `reason: Pending Chores` |
 
 It also fires `mychores_chore_ticked`, `mychores_chore_unticked`,
-`mychores_chore_confirmed`, `mychores_chore_sent_back` and
-`mychores_vacuum_started` events. See
-[DOCS.md](../mychores/DOCS.md) for automation examples.
+`mychores_chore_confirmed`, `mychores_chore_sent_back`,
+`mychores_vacuum_started`, `mychores_pc_unlocked` and `mychores_pc_locked`
+events. See [DOCS.md](../mychores/DOCS.md) for automation examples.

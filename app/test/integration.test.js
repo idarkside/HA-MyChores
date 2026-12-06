@@ -269,6 +269,80 @@ test("vacuum: a room per child, kept apart from Wi-Fi, and 'only after chores'",
   }
 });
 
+test("PC: PIN saved encrypted, unlocked over VNC under the Wi-Fi rules, locked when time is up", async t => {
+  if (!reachable) return t.skip("no test database");
+  process.env.PC_WAKE_MS = "50";
+  const pc = require("../src/services/pc");
+  const { startMockVnc } = require("../scripts/mock-vnc");
+  const vnc = await startMockVnc({ security: "tight", password: "pw", pin: "2468" });
+  const kid = async () => (await query("SELECT * FROM Users WHERE user_id = ?", [kidId]))[0][0];
+  const row = async () => (await query("SELECT * FROM UserPcs WHERE user_id = ?", [kidId]))[0][0];
+  try {
+    await assert.rejects(pc.save(query, kidId, { host: vnc.host }), { status: 400 });
+    await assert.rejects(pc.save(query, kidId, { host: "http://bad host", pin: "1" }), { status: 400 });
+    const saved = await pc.save(query, kidId, { host: `${vnc.host}:${vnc.port}`, vnc_password: "pw", pin: "2468" });
+    assert.deepEqual(saved, { host: vnc.host, port: vnc.port, has_password: true, has_pin: true, press_enter: false, lock_keys: "win_l", lock_when_time_ends: true, locked_sensor: null });
+    const stored = await row();
+    assert.match(stored.pin, /^v1:/);
+    assert.ok(!stored.pin.includes("2468") && !stored.vnc_password.includes("pw"));
+    // Saving again without the secrets keeps them.
+    await pc.save(query, kidId, { host: vnc.host, port: vnc.port, press_enter: false });
+    assert.equal((await row()).pin, stored.pin);
+    assert.equal((await pc.test(query, kidId, { host: vnc.host, port: vnc.port })).name, "KIDS-PC");
+    assert.equal((await pc.summariesByUser(query))[kidId].has_pin, true);
+
+    // Chores are done from the vacuum test, so the child may unlock.
+    for (const id of choreIds) await tick(id, true);
+    assert.equal((await pc.status(query, await kid())).allowed, true);
+    await pc.unlock(query, await kid());
+    assert.equal(vnc.state.locked, false);
+    assert.equal(vnc.pressed(), " [BS][BS][BS][BS]2468");
+    assert.ok((await row()).unlocked_at);
+    await assert.rejects(pc.unlock(query, await kid()), { status: 429 });
+    pc._lastAction.clear();
+
+    // Still allowed: left alone. Time up: locked with Windows+L.
+    await pc.autoLock(query, await kid(), { enabled: true });
+    assert.equal(vnc.state.locked, false);
+    await pc.autoLock(query, await kid(), { enabled: false, status: "Outside Allowed Time" });
+    assert.equal(vnc.state.locked, true);
+    assert.equal((await row()).unlocked_at, null);
+    assert.ok(await until(async () => (await query("SELECT 1 FROM ActivityLog WHERE user_id = ? AND kind = 'pc' AND text LIKE '%time''s up%'", [kidId]))[0].length > 0));
+
+    // Chores left: the child can't, a parent can, and a parent's unlock isn't locked again.
+    await tick(choreIds[0], false);
+    await assert.rejects(pc.unlock(query, await kid()), { status: 403, message: /chores/ });
+    await pc.unlock(query, await kid(), { by: "Pat" });
+    assert.equal(vnc.state.locked, false);
+    await pc.autoLock(query, await kid(), { enabled: false });
+    assert.equal(vnc.state.locked, false);
+    await pc.lock(query, await kid(), { by: "Pat" });
+    assert.equal(vnc.state.locked, true);
+    pc._lastAction.clear();
+
+    // A locked sensor that says unlocked stops the PIN being typed into an open desktop.
+    ha.set("binary_sensor.kid_pc_locked", "off", { friendly_name: "Kid PC locked" });
+    await pc.save(query, kidId, { host: vnc.host, port: vnc.port, locked_sensor: "binary_sensor.kid_pc_locked" });
+    vnc.reset();
+    await assert.rejects(pc.unlock(query, await kid(), { by: "Pat" }), { status: 409 });
+    assert.equal(vnc.pressed(), "");
+    await pc.save(query, kidId, { host: vnc.host, port: vnc.port, locked_sensor: null });
+
+    // A wrong VNC password: the error says so, and failed auto-locks are counted.
+    await pc.save(query, kidId, { host: vnc.host, port: vnc.port, vnc_password: "nope" });
+    await assert.rejects(pc.test(query, kidId, { host: vnc.host, port: vnc.port }), { status: 502, message: /password was wrong/ });
+    await query("UPDATE UserPcs SET unlocked_at = NOW(), unlocked_by_parent = 0 WHERE user_id = ?", [kidId]);
+    await pc.autoLock(query, await kid(), { enabled: false });
+    assert.equal((await row()).lock_tries, 1);
+
+    await pc.remove(query, kidId);
+    assert.equal((await pc.status(query, await kid())).available, false);
+  } finally {
+    for (const id of choreIds) await tick(id, true);
+    await vnc.close();
+  }
+});
+
 test("renaming a child moves their sensors; deleting removes them", async t => {
   if (!reachable) return t.skip("no test database");
   await query("UPDATE Users SET username = 'sam.k' WHERE user_id = ?", [kidId]);

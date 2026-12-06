@@ -124,6 +124,22 @@ const TABLES = [
      PRIMARY KEY (user_id, purpose, entity_id)
    ) DEFAULT CHARSET=utf8mb4`,
 
+  // A child's PC, unlocked by typing their PIN over VNC. Secrets are sealed (see sealed.js).
+  `CREATE TABLE IF NOT EXISTS UserPcs (
+     user_id INT PRIMARY KEY,
+     host VARCHAR(255) NOT NULL,
+     port INT NOT NULL DEFAULT 5900,
+     vnc_password TEXT NULL,
+     pin TEXT NULL,
+     press_enter TINYINT(1) NOT NULL DEFAULT 0,
+     lock_keys VARCHAR(16) NOT NULL DEFAULT 'win_l',
+     lock_when_time_ends TINYINT(1) NOT NULL DEFAULT 1,
+     locked_sensor VARCHAR(255) NULL,
+     unlocked_at TIMESTAMP NULL DEFAULT NULL,
+     unlocked_by_parent TINYINT(1) NOT NULL DEFAULT 0,
+     lock_tries INT NOT NULL DEFAULT 0
+   ) DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS NotificationPrefs (
      user_id INT PRIMARY KEY,
      prefs TEXT NOT NULL

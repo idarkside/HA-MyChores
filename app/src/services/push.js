@@ -12,6 +12,7 @@ const TYPES = {
   // parents
   to_check: { audience: "parent", label: "Chores ready to check" },
   job_failed: { audience: "parent", label: "A Wi-Fi change failed" },
+  pc_failed: { audience: "parent", label: "A PC couldn't be locked" },
 };
 
 function linkFor(path = "/") {

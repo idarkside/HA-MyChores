@@ -18,6 +18,7 @@ export default withAuth(async (req, res) => {
     "DELETE FROM NotificationPrefs WHERE user_id = ?",
     "DELETE FROM UserPreferences WHERE user_id = ?",
     "DELETE FROM UserEntities WHERE user_id = ?",
+    "DELETE FROM UserPcs WHERE user_id = ?",
   ]) await query(sql, [userId]);
   const [result] = await query("DELETE FROM Users WHERE user_id = ?", [userId]);
   if (gone && !Number(gone.is_admin)) removeUser(gone);

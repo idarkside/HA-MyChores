@@ -2,10 +2,10 @@
 
 Kids tick off chores to earn Wi-Fi. MyChores switches each child's Wi-Fi on or
 off through Home Assistant entities, so it works with any router Home Assistant
-supports. Children can also send the robot vacuum to their room.
+supports. Children can also send the robot vacuum to their room, and unlock
+their PC once they've earned it.
 
-> **Later:** features removed in Phase 1 (PC unlock, router test tool, live
-> log, child's history and more) are listed in [LATER.md](LATER.md),
+> **Later:** features removed in Phase 1 (live log, child's history and more) are listed in [LATER.md](LATER.md),
 > with notes on bringing each back through Home Assistant.
 
 ## Screenshots
@@ -14,7 +14,7 @@ supports. Children can also send the robot vacuum to their room.
 | --- | --- | --- | --- |
 | <img src="docs/screenshots/child-dashboard.png" width="200" alt="A child's dashboard with chores ticked and Wi-Fi on"> | <img src="docs/screenshots/admin-overview.png" width="200" alt="Parent overview with chores waiting to be checked"> | <img src="docs/screenshots/admin-family-edit-child.png" width="200" alt="Choosing a child's Home Assistant entities"> | <img src="docs/screenshots/admin-wifi-and-queue.png" width="200" alt="Each child's Home Assistant switches and the change queue"> |
 
-More, including first-run setup, the vacuum, every parent screen and the
+More, including first-run setup, the vacuum, PC unlock, every parent screen and the
 entities it adds to Home Assistant: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 ## Layout

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- Children can unlock their Windows PC from their dashboard, under the same
+  rules as Wi-Fi. MyChores types their PIN on the lock screen through a VNC
+  server running as a service on the PC, with no Selenium or noVNC.
+- Locks the PC again with Windows+L (or Ctrl+Alt+Del, then Lock) when their
+  time is up. Parents can unlock and lock it any time.
+- The PIN and VNC password are stored encrypted. A **Test** button checks the
+  VNC login without typing anything.
+- Optional locked sensor, such as HASS.Agent's, so the PIN is never typed into
+  an unlocked PC.
+- Fires `mychores_pc_unlocked` and `mychores_pc_locked` in Home Assistant.
+
 ## 0.2.0
 
 - Children can start the robot vacuum for their room from their dashboard.

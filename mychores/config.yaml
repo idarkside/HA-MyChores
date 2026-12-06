@@ -1,5 +1,5 @@
 name: MyChores
-version: "0.2.0"
+version: "0.3.0"
 slug: mychores
 description: Kids earn their Wi-Fi by doing chores. Needs the MariaDB add-on.
 url: https://github.com/idarkside/HA-MyChores

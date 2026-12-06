@@ -1,11 +1,12 @@
-// Minute check of every child, plus "chores are open" notifications.
+// Minute check of every child (Wi-Fi, and locking PCs when time is up), plus "chores are open" notifications.
 
 const { query } = require("../db");
 const time = require("../time");
 const { getDriver, getControlMethod } = require("../../services/internet-control");
-const { reconcileUser } = require("../../services/internet-status");
+const { reconcileUser, evaluateInternetStatus } = require("../../services/internet-status");
 const { notifyUser } = require("../../services/push");
 const { checkPublished } = require("../../services/ha-publish");
+const { autoLock } = require("../../services/pc");
 
 // Tells a child when a part of the day starts and they have chores left in it.
 async function notifyPartsOfDayStarting() {
@@ -52,9 +53,15 @@ async function checkAllUsers() {
   await checkPublished();
 
   await Promise.all(
-    users.map(user =>
-      reconcileUser(query, user, { method, run }).catch(error => console.error(`Error checking ${user.name}:`, error.message))
-    )
+    users.map(async user => {
+      // A Wi-Fi problem mustn't stop the PC being locked.
+      const rule = await reconcileUser(query, user, { method, run }).catch(error => {
+        console.error(`Error checking ${user.name}:`, error.message);
+        return null;
+      });
+      await autoLock(query, user, rule || (await evaluateInternetStatus(query, user)))
+        .catch(error => console.error(`PC check for ${user.name} failed:`, error.message));
+    })
   );
 }
 

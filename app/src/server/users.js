@@ -19,9 +19,9 @@ const PUBLIC_FIELDS = [
   "unifi_wlan_id", "unifi_wlan_name",
 ];
 
-function publicUser(row, entities = null, vacuum = null) {
+function publicUser(row, entities = null, vacuum = null, pc = null) {
   if (!row) return null;
-  const out = { ha_entities: entities || [], vacuum_entity: vacuum?.[0] || null };
+  const out = { ha_entities: entities || [], vacuum_entity: vacuum?.[0] || null, pc };
   for (const f of PUBLIC_FIELDS) out[f] = row[f] ?? null;
   for (const f of ["is_admin", "grounded", "internet_Enabled", "Current_Internet_Status", "holiday_mode", "override"]) out[f] = Number(out[f]) === 1;
   return out;

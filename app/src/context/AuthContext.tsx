@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { api, post } from "@/lib/api";
 
 // Everyone's account as the API returns it (no password).
+export interface PcSummary { host: string; port: number; has_password: boolean; has_pin: boolean; press_enter: boolean; lock_keys: "win_l" | "ctrl_alt_del"; lock_when_time_ends: boolean; locked_sensor: string | null }
+
 export interface User {
   user_id: number;
   username: string;
@@ -21,6 +23,7 @@ export interface User {
   /** Home Assistant entities this child's Wi-Fi switches (parents' list only). */
   ha_entities: string[];
   vacuum_entity: string | null;
+  pc?: PcSummary | null;
 }
 
 interface AuthContextType {

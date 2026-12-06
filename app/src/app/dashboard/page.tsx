@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { api, post } from "@/lib/api";
+import PcCard from "@/components/PcCard";
 
 interface Chore { user_chore_id: number; time_of_day: string; chore_name: string; is_done: number | boolean; is_confirmed: number | boolean }
 interface Slot { time_of_day: string; start_time: string; end_time: string; holiday_start_time: string; holiday_end_time: string }
@@ -242,6 +243,8 @@ function Dashboard() {
               <Button variant={vacuum.ready ? "default" : "outline"} className="mt-4 h-12 w-full text-[15px]" onClick={startVacuum} disabled={vacuumBusy}>{vacuumBusy ? "Starting…" : "Start the vacuum"}</Button>
             </Card>
           )}
+
+          <PcCard userId={viewId} self={viewId === user.user_id} name={name} />
         </div>
       </main>
     </div>
