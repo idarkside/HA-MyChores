@@ -72,7 +72,7 @@ export default function SettingsSection({ settings, onChange }: { settings: Syst
         <Card className="mb-4">
           <div className="border-b px-4 py-3">
             <h2 className="text-sm font-semibold">Robot vacuum</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">Checked before a child starts it, so a busy vacuum isn&apos;t sent out again. Pick each child&apos;s room in Family.</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Only checked, never started directly: a busy vacuum isn&apos;t sent out again. Each child&apos;s room script is in Family.</p>
           </div>
           <div className="p-4">
             <EntityPicker list="vacuum" single value={settings.vacuumEntity ? [settings.vacuumEntity] : []}

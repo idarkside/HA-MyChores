@@ -29,10 +29,19 @@ The first time you open MyChores it shows a short setup:
 1. **Your household:** a name for your household, and your own parent account.
 2. **Children:** a username and password for each child, which they use to log
    in on their own phone or tablet.
-3. **Wi-Fi:** for each child, the Home Assistant entities that give them Wi-Fi.
+3. **Wi-Fi:** switch Wi-Fi with Home Assistant, or **No Wi-Fi, just track
+   chores**. With Home Assistant, pick the entities that give each child Wi-Fi.
    Search by name; each entity shows whether it's on or off right now.
+4. **Robot vacuum:** let children send the vacuum to their room, or **No
+   vacuum**. Pick the script that cleans each child's room, and optionally the
+   vacuum those scripts use (see [Vacuuming a child's room](#vacuuming-a-childs-room)).
 
-You can change everything later. Add more parents, children and switches under
+The Wi-Fi and vacuum steps are optional: to only track chores, choose no Wi-Fi
+and no vacuum. Without Wi-Fi switching, children don't see a Wi-Fi status on
+their dashboard.
+
+You can change everything later. Turn Wi-Fi switching on or off under
+**Settings**. Add more parents, children, switches, room scripts and PCs under
 **Family**, add chores under **Chores**, and set each child's Wi-Fi hours under
 **Schedules**. New children start with hours for every day that you'll
 probably want to adjust.
@@ -82,6 +91,20 @@ Whichever you use:
 - Don't forward port 28095 on your router. Only expose MyChores through the
   HTTPS proxy.
 
+## Adding MyChores to the sidebar
+
+MyChores runs on its own port rather than through Home Assistant's ingress,
+so its add-on page has no **Show in sidebar** switch. To get a sidebar entry
+anyway, add it as a webpage dashboard:
+
+1. Go to **Settings > Dashboards > Add dashboard** and choose **Webpage**.
+2. Enter MyChores' address and a title, then turn on **Show in sidebar**.
+
+If you open Home Assistant over HTTPS, use MyChores' HTTPS address too, or the
+browser blocks the page. Logging in inside the sidebar works when both are on
+the same domain (for example `ha.example.com` and `chores.example.com`).
+Otherwise open MyChores in its own browser tab instead.
+
 ## Phones and notifications
 
 MyChores is a web app that installs to the home screen. Notifications tell
@@ -106,15 +129,17 @@ Each person turns notifications on for each of their own devices.
 
 Children can send the robot vacuum to their own room from their dashboard.
 
-1. In **Settings > Robot vacuum**, pick your `vacuum` entity. MyChores checks
-   it before starting, and says the vacuum is busy unless it's docked, idle or
-   paused. You can skip this, but then there's no busy check.
-2. In **Family > Edit**, under **Vacuum their room**, pick what cleans that
-   child's room. This can be:
-   - a `script` that sends the vacuum to the room (the usual way, since room
-     cleaning is different for each vacuum brand),
-   - a `button`, for vacuums that offer one per room,
-   - or a `vacuum` entity, to clean everywhere.
+A robot vacuum on its own cleans the whole floor, so each child needs a
+script that sends it to just their room. Write one per child first (an example
+is below), then:
+
+1. In **Family > Edit**, under **Vacuum their room**, pick that child's room
+   `script`. A `button` works too, for vacuums whose integration has one per
+   room.
+2. In **Settings > Robot vacuum**, pick the `vacuum` entity the scripts use.
+   MyChores never starts it directly; it only checks it first, and says the
+   vacuum is busy unless it's docked, idle or paused. You can skip this, but
+   then there's no busy check.
 3. The child gets a **Vacuum my room** card with a **Start the vacuum** button
    and the vacuum's state.
 

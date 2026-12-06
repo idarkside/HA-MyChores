@@ -6,9 +6,9 @@ a few made-up switches.
 
 ## First-run setup
 
-| Your household | Children | Wi-Fi switches |
-| --- | --- | --- |
-| <img src="screenshots/setup-1-household.png" width="220" alt="Setup step 1: household name and first parent"> | <img src="screenshots/setup-2-children.png" width="220" alt="Setup step 2: adding children"> | <img src="screenshots/setup-3-wifi.png" width="220" alt="Setup step 3: picking each child's Home Assistant entities"> |
+| Your household | Children | Wi-Fi | Robot vacuum |
+| --- | --- | --- | --- |
+| <img src="screenshots/setup-1-household.png" width="180" alt="Setup step 1: household name and first parent"> | <img src="screenshots/setup-2-children.png" width="180" alt="Setup step 2: adding children"> | <img src="screenshots/setup-3-wifi.png" width="180" alt="Setup step 3: Wi-Fi with Home Assistant or no Wi-Fi, and each child's entities"> | <img src="screenshots/setup-4-vacuum.png" width="180" alt="Setup step 4: each child's room script and the vacuum they use, or no vacuum"> |
 
 ## Children
 

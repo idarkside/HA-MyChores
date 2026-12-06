@@ -11,7 +11,7 @@ import PcCard from "@/components/PcCard";
 
 interface Chore { user_chore_id: number; time_of_day: string; chore_name: string; is_done: number | boolean; is_confirmed: number | boolean }
 interface Slot { time_of_day: string; start_time: string; end_time: string; holiday_start_time: string; holiday_end_time: string }
-interface WifiStatus { enabled: boolean; pending: boolean; source: "live" | "mychores"; holiday_mode: boolean; extra_time_end: string | null }
+interface WifiStatus { method?: string; enabled: boolean; pending: boolean; source: "live" | "mychores"; holiday_mode: boolean; extra_time_end: string | null }
 
 interface VacuumStatus {
   available: boolean;
@@ -49,6 +49,8 @@ function Dashboard() {
   const [chores, setChores] = useState<Chore[] | null>(null);
   const [schedule, setSchedule] = useState<Slot[]>([]);
   const [wifi, setWifi] = useState<WifiStatus | null>(null);
+  // Kept through failed polls, so the row only hides once we know nothing is switched.
+  const [wifiMethod, setWifiMethod] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [vacuum, setVacuum] = useState<VacuumStatus | null>(null);
   const [vacuumBusy, setVacuumBusy] = useState(false);
@@ -69,7 +71,9 @@ function Dashboard() {
     if (!viewId) return;
     try {
       const r = await api(`/api/wifi/status?user_id=${viewId}`);
-      setWifi(r.ok ? await r.json() : null);
+      const d = r.ok ? await r.json() : null;
+      setWifi(d);
+      if (d?.method) setWifiMethod(d.method);
     } catch {
       setWifi(null); // unknown: grey dot
     }
@@ -185,12 +189,12 @@ function Dashboard() {
             <div className="my-4 h-1 overflow-hidden rounded-full bg-primary/15">
               <i className="block h-full bg-primary transition-all" style={{ width: `${choreList.length ? doneCount / choreList.length * 100 : 0}%` }} />
             </div>
-            <div className="flex items-center gap-2 border-t pt-3 text-sm font-medium"
+            {wifiMethod && wifiMethod !== "none" && <div className="flex items-center gap-2 border-t pt-3 text-sm font-medium"
               title={wifi?.source === "live" ? "Live from your Wi-Fi" : "From MyChores' records"}>
               <span className={`h-2 w-2 rounded-full ${wifi === null ? "bg-muted-foreground" : wifi.enabled ? "bg-[hsl(var(--success))]" : "bg-[hsl(var(--danger))]"}`} aria-hidden="true" />
               {wifi === null ? "Wi-Fi status unknown" : `Wi-Fi ${wifi.enabled ? "on" : "off"}`}
               <span className="ml-auto text-xs text-muted-foreground">{wifi?.pending ? "Changing…" : "Live"}</span>
-            </div>
+            </div>}
             {extraUntil && <p className="mt-3 pill pill-info">Extra time until {extraUntil.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone })}</p>}
             {holiday && <p className="mt-3 pill pill-neutral">Holiday hours</p>}
           </Card>

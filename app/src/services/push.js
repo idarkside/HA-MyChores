@@ -15,6 +15,8 @@ const TYPES = {
   pc_failed: { audience: "parent", label: "A PC couldn't be locked" },
 };
 
+const WIFI_TYPES = ["wifi_on", "job_failed"];
+
 function linkFor(path = "/") {
   const base = (process.env.EXTERNAL_URL || "").trim().replace(/\/+$/, "") || (process.env.NEXT_PUBLIC_BASE_PATH || "");
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
@@ -120,4 +122,4 @@ async function notifyParents(query, type, payload) {
   }
 }
 
-module.exports = { TYPES, publicKey, configure, ensureTables, getPrefs, setPrefs, saveSubscription, removeSubscription, notifyUser, notifyParents };
+module.exports = { TYPES, WIFI_TYPES, publicKey, configure, ensureTables, getPrefs, setPrefs, saveSubscription, removeSubscription, notifyUser, notifyParents };

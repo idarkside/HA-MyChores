@@ -1,5 +1,6 @@
 // Children start the robot vacuum for their room from their dashboard.
-// Each child has one room entity: a script, a button or a vacuum.
+// Each child has one room entity: a script or button that cleans just their room.
+// A plain vacuum entity still works if one was saved before, but cleans everything.
 // The household's robot vacuum, if set, is checked first so a busy vacuum isn't sent out again.
 
 const ha = require("./homeassistant");
@@ -9,6 +10,8 @@ const { choresDoneSoFar } = require("./internet-status");
 const { logUserActivity } = require("./activity");
 
 const ROOM_DOMAINS = ["script", "button", "vacuum"];
+// Offered in the room picker: a vacuum on its own cleans the whole floor.
+const ROOM_PICK_DOMAINS = ["script", "button"];
 const VACUUM_DOMAINS = ["vacuum"];
 const READY_STATES = ["docked", "idle", "paused"];
 const COOLDOWN_MS = 60_000;
@@ -93,4 +96,4 @@ async function start(query, user) {
   return { entity_id: room, name };
 }
 
-module.exports = { ROOM_DOMAINS, VACUUM_DOMAINS, READY_STATES, SERVICES, isRoomEntity, isVacuumEntity, isReady, status, start, _lastStart: lastStart };
+module.exports = { ROOM_DOMAINS, ROOM_PICK_DOMAINS, VACUUM_DOMAINS, READY_STATES, SERVICES, isRoomEntity, isVacuumEntity, isReady, status, start, _lastStart: lastStart };

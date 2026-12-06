@@ -9,7 +9,7 @@ export default withAuth(async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
   const b = req.body || {};
   if (!b.id || !b.name || !b.username) return res.status(400).json({ error: "Missing required fields." });
-  if (b.vacuum_entity && !isRoomEntity(b.vacuum_entity)) return res.status(400).json({ error: "Pick a script, button or vacuum for the room." });
+  if (b.vacuum_entity && !isRoomEntity(b.vacuum_entity)) return res.status(400).json({ error: "Pick a script or button for the room." });
   const unifiWlanId = b.unifi_wlan_id || null;
   // Saved alongside the id so the assignment survives UniFi re-issuing IDs.
   const unifiWlanName = unifiWlanId ? b.unifi_wlan_name || null : null;

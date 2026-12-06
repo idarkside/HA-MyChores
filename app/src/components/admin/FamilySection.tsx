@@ -161,7 +161,7 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
               {haConnected && !users.find(u => u.user_id === edit.user_id)?.is_admin && (
                 <div className={field}>
                   <Label>Vacuum their room</Label>
-                  <p className="-mt-1 text-xs text-muted-foreground">A script, button or vacuum in Home Assistant that cleans this child&apos;s room. They get a button for it on their dashboard.</p>
+                  <p className="-mt-1 text-xs text-muted-foreground">A Home Assistant script (or room button) that sends the vacuum to just this child&apos;s room. They get a button for it on their dashboard.</p>
                   <EntityPicker list="room" single value={edit.vacuum_entity ? [edit.vacuum_entity] : []}
                     onChange={ids => setEdit({ ...edit, vacuum_entity: ids[0] || null })}
                     empty="Nothing chosen: no vacuum button for this child." placeholder="Search scripts, e.g. clean bedroom" />

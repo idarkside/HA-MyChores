@@ -57,6 +57,10 @@ test("only scripts, buttons and vacuums can be a room", () => {
   assert.equal(vacuum.isRoomEntity("switch.lamp"), false);
 });
 
+test("the room picker offers scripts and buttons, not whole vacuums", () => {
+  assert.deepEqual(vacuum.ROOM_PICK_DOMAINS, ["script", "button"]);
+});
+
 test("status shows the room and the vacuum's state", async () => {
   const st = await vacuum.status(query, sam);
   assert.equal(st.available, true);

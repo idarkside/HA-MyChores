@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- Setup asks whether to switch Wi-Fi with Home Assistant or not at all, for
+  households that only want to track chores. Without Wi-Fi switching, children
+  don't see a Wi-Fi status and the Wi-Fi notifications aren't offered.
+- Setup has a new Robot vacuum step: pick the script that cleans each child's
+  room and the vacuum those scripts use, or choose no vacuum.
+- A child's room is now a script or button. Vacuum entities are no longer
+  offered there, since they clean the whole floor. One already chosen keeps
+  working.
+- Docs: how to add MyChores to the sidebar with a webpage dashboard.
+
 ## 0.4.0
 
 - MyChores no longer needs the MariaDB add-on. Its database is now a file in

@@ -1,9 +1,9 @@
 import { withAuth } from "@/server/auth";
 import { isConfigured, listSwitchableEntities, SWITCHABLE_DOMAINS } from "@/services/homeassistant";
-import { ROOM_DOMAINS, VACUUM_DOMAINS } from "@/services/vacuum";
+import { ROOM_PICK_DOMAINS, VACUUM_DOMAINS } from "@/services/vacuum";
 import { SENSOR_DOMAINS } from "@/services/pc";
 
-const LISTS = { wifi: SWITCHABLE_DOMAINS, room: ROOM_DOMAINS, vacuum: VACUUM_DOMAINS, pc_locked: SENSOR_DOMAINS };
+const LISTS = { wifi: SWITCHABLE_DOMAINS, room: ROOM_PICK_DOMAINS, vacuum: VACUUM_DOMAINS, pc_locked: SENSOR_DOMAINS };
 
 // GET /api/ha/entities?for=wifi|room|vacuum|pc_locked  (parents)
 export default withAuth(async (req, res) => {

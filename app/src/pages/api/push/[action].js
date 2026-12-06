@@ -1,6 +1,7 @@
 import { withAuth } from "@/server/auth";
 import { query } from "@/server/db";
-import { TYPES, publicKey, getPrefs, setPrefs, saveSubscription, removeSubscription, notifyUser } from "@/services/push";
+import { getDriver, getControlMethod } from "@/services/internet-control";
+import { TYPES, WIFI_TYPES, publicKey, getPrefs, setPrefs, saveSubscription, removeSubscription, notifyUser } from "@/services/push";
 
 // /api/push/key | subscribe | unsubscribe | prefs | test
 export default withAuth(async (req, res) => {
@@ -18,7 +19,9 @@ export default withAuth(async (req, res) => {
   }
   if (action === "prefs") {
     const prefs = req.method === "POST" ? await setPrefs(query, userId, req.body?.prefs) : await getPrefs(query, userId);
-    const types = Object.entries(TYPES).map(([id, t]) => ({ id, label: t.label, audience: t.audience }));
+    // Without Wi-Fi switching, its notifications never come.
+    const switches = getDriver(await getControlMethod(query)).switches;
+    const types = Object.entries(TYPES).filter(([id]) => switches || !WIFI_TYPES.includes(id)).map(([id, t]) => ({ id, label: t.label, audience: t.audience }));
     return res.status(200).json({ types, prefs });
   }
   if (action === "test" && req.method === "POST") {
