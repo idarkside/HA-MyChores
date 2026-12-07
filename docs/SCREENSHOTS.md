@@ -24,7 +24,7 @@ a few made-up switches.
 
 | Child's vacuum card | After starting it | Picking the room | Household vacuum |
 | --- | --- | --- | --- |
-| <img src="screenshots/child-vacuum.png" width="180" alt="Vacuum my room card with the vacuum docked"> | <img src="screenshots/child-vacuum-started.png" width="180" alt="The vacuum on its way, now cleaning"> | <img src="screenshots/admin-family-edit-vacuum.png" width="180" alt="Picking the script that cleans a child's room"> | <img src="screenshots/admin-settings-vacuum.png" width="180" alt="Choosing the household's robot vacuum"> |
+| <img src="screenshots/child-vacuum.png" width="180" alt="Vacuum my room card with the vacuum docked"> | <img src="screenshots/child-vacuum-started.png" width="180" alt="The vacuum on its way, now cleaning"> | <img src="screenshots/admin-family-edit-vacuum.png" width="180" alt="Picking the script that cleans a child's room and the vacuum it uses"> | <img src="screenshots/admin-settings-vacuum.png" width="180" alt="Choosing the household's robot vacuum"> |
 
 ## Unlocking a PC
 

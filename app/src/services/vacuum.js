@@ -1,7 +1,8 @@
 // Children start the robot vacuum for their room from their dashboard.
 // Each child has one room entity: a script or button that cleans just their room.
 // A plain vacuum entity still works if one was saved before, but cleans everything.
-// The household's robot vacuum, if set, is checked first so a busy vacuum isn't sent out again.
+// Before starting, the vacuum the room uses is checked so a busy one isn't sent out again:
+// the child's own vacuum if set (homes with one per floor), otherwise the household's.
 
 const ha = require("./homeassistant");
 const { getString, getFlag } = require("../server/settings");
@@ -35,8 +36,13 @@ async function roomEntity(userId) {
   return id && isRoomEntity(id) ? id : null;
 }
 
+async function childVacuum(userId) {
+  const [id] = await getUserEntities(userId, "robot");
+  return id && isVacuumEntity(id) ? id : null;
+}
+
 // The vacuum whose state says whether it's free: the room entity itself if it is one.
-const watchedVacuum = (room, s) => (room && isVacuumEntity(room) ? room : s.vacuum);
+const watchedVacuum = (room, s, own) => (room && isVacuumEntity(room) ? room : own || s.vacuum);
 
 async function readState(id) {
   if (!id) return null;
@@ -52,10 +58,10 @@ async function readState(id) {
 async function status(query, user) {
   const room = await roomEntity(user.user_id);
   if (!room || !ha.isConfigured()) return { available: false };
-  const s = await settings();
+  const [s, own] = await Promise.all([settings(), childVacuum(user.user_id)]);
   const [roomState, vacuum, choresDone] = await Promise.all([
     readState(room),
-    readState(watchedVacuum(room, s)),
+    readState(watchedVacuum(room, s, own)),
     s.afterChores ? choresDoneSoFar(query, user) : true,
   ]);
   return {
@@ -75,13 +81,13 @@ async function start(query, user) {
   const room = await roomEntity(user.user_id);
   if (!room) throw fail(404, "No room is set up for the vacuum yet.");
 
-  const s = await settings();
+  const [s, own] = await Promise.all([settings(), childVacuum(user.user_id)]);
   if (s.afterChores && !(await choresDoneSoFar(query, user))) throw fail(403, "Finish your chores first.");
 
   const since = Date.now() - (lastStart.get(user.user_id) || 0);
   if (since < COOLDOWN_MS) throw fail(429, "It's already on its way.");
 
-  const vacuum = await readState(watchedVacuum(room, s));
+  const vacuum = await readState(watchedVacuum(room, s, own));
   if (vacuum && !isReady(vacuum.state)) throw fail(409, `The vacuum is busy (${vacuum.state}).`, { state: vacuum.state });
 
   const domain = ha.domainOf(room);

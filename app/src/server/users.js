@@ -19,9 +19,9 @@ const PUBLIC_FIELDS = [
   "unifi_wlan_id", "unifi_wlan_name",
 ];
 
-function publicUser(row, entities = null, vacuum = null, pc = null) {
+function publicUser(row, entities = null, vacuum = null, pc = null, robot = null) {
   if (!row) return null;
-  const out = { ha_entities: entities || [], vacuum_entity: vacuum?.[0] || null, pc };
+  const out = { ha_entities: entities || [], vacuum_entity: vacuum?.[0] || null, vacuum_robot: robot?.[0] || null, pc };
   for (const f of PUBLIC_FIELDS) out[f] = row[f] ?? null;
   for (const f of ["is_admin", "grounded", "internet_Enabled", "Current_Internet_Status", "holiday_mode", "override"]) out[f] = Number(out[f]) === 1;
   return out;
@@ -40,12 +40,21 @@ async function ensureDefaultSchedule(userId) {
 }
 
 const USERNAME = /^[a-zA-Z0-9._-]{2,32}$/;
+// Parents can do everything, so they need a longer password than children.
+const MIN_PASSWORD = { parent: 8, child: 4 };
+
+/** The reason a password won't do, or null. */
+function passwordProblem(password, isParent) {
+  const min = isParent ? MIN_PASSWORD.parent : MIN_PASSWORD.child;
+  return !password || String(password).length < min ? `${isParent ? "Parent passwords" : "Passwords"} need at least ${min} characters.` : null;
+}
 
 /** Create an account. Throws { status, message } for bad input or a taken username. */
 async function createUser({ username, password, name, isAdmin = false, dob = null }) {
   username = String(username || "").trim();
   if (!USERNAME.test(username)) throw Object.assign(new Error("Usernames are 2–32 letters, numbers, dots, dashes or underscores."), { status: 400 });
-  if (!password || String(password).length < 4) throw Object.assign(new Error("Passwords need at least 4 characters."), { status: 400 });
+  const problem = passwordProblem(password, isAdmin);
+  if (problem) throw Object.assign(new Error(problem), { status: 400 });
   const hash = await bcrypt.hash(String(password), 10);
   try {
     const [result] = await query(
@@ -80,4 +89,4 @@ async function setUserEntities(userId, entityIds, purpose = "wifi") {
   return clean;
 }
 
-module.exports = { entitiesByUser, getUserEntities, setUserEntities, publicUser, createUser, ensureDefaultSchedule, PUBLIC_FIELDS };
+module.exports = { entitiesByUser, getUserEntities, setUserEntities, publicUser, createUser, ensureDefaultSchedule, PUBLIC_FIELDS, passwordProblem, MIN_PASSWORD };

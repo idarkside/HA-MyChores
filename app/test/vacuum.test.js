@@ -5,11 +5,14 @@ const assert = require("node:assert/strict");
 const { startMockHA } = require("../scripts/mock-ha");
 
 // Stand-ins for the database-backed helpers, set before vacuum.js reads them.
-const fake = { settings: {}, flags: {}, rooms: {}, choresDone: true };
+const fake = { settings: {}, flags: {}, rooms: {}, robots: {}, choresDone: true };
 const settings = require("../src/server/settings");
 settings.getString = async (name, fallback) => fake.settings[name] ?? fallback;
 settings.getFlag = async (name, fallback) => fake.flags[name] ?? fallback;
-require("../src/server/users").getUserEntities = async (userId, purpose) => (purpose === "vacuum" && fake.rooms[userId] ? [fake.rooms[userId]] : []);
+require("../src/server/users").getUserEntities = async (userId, purpose) => {
+  const id = { vacuum: fake.rooms, robot: fake.robots }[purpose]?.[userId];
+  return id ? [id] : [];
+};
 require("../src/services/internet-status").choresDoneSoFar = async () => fake.choresDone;
 
 let ha, vacuum;
@@ -27,6 +30,7 @@ test.before(async () => {
     token: "t",
     states: {
       "vacuum.robot": { state: "docked", attributes: { friendly_name: "Robot vacuum" } },
+      "vacuum.upstairs": { state: "docked", attributes: { friendly_name: "Upstairs vacuum" } },
       "script.clean_sams_room": { state: "off", attributes: { friendly_name: "Clean Sam's room", vacuum: "vacuum.robot" } },
       "button.vacuum_kitchen": { state: "unknown", attributes: { friendly_name: "Vacuum the kitchen" } },
       "switch.lamp": "off",
@@ -42,6 +46,7 @@ test.beforeEach(() => {
   fake.settings = { VacuumEntity: "vacuum.robot" };
   fake.flags = {};
   fake.rooms = { 2: "script.clean_sams_room" };
+  fake.robots = {};
   fake.choresDone = true;
   vacuum._lastStart.clear();
   ha.set("vacuum.robot", "docked");
@@ -112,6 +117,17 @@ test("a vacuum room is started and checks its own state", async () => {
   await vacuum.start(query, sam);
   assert.equal(ha.serviceCalls().at(-1).path, "/api/services/vacuum/start");
   vacuum._lastStart.clear();
+  await assert.rejects(vacuum.start(query, sam), { status: 409 });
+});
+
+test("a room's own vacuum is checked instead of the household's", async () => {
+  fake.robots = { 2: "vacuum.upstairs" };
+  ha.set("vacuum.robot", "cleaning");
+  const st = await vacuum.status(query, sam);
+  assert.equal(st.vacuum.entity_id, "vacuum.upstairs");
+  await vacuum.start(query, sam);
+  vacuum._lastStart.clear();
+  ha.set("vacuum.upstairs", "cleaning");
   await assert.rejects(vacuum.start(query, sam), { status: 409 });
 });
 

@@ -78,7 +78,7 @@ export default function SetupPage() {
 function HouseholdStep({ busy, onSubmit }: { busy: boolean; onSubmit: (f: { household: string; name: string; username: string; password: string }) => void }) {
   const [f, setF] = useState({ household: "", name: "", username: "", password: "", confirm: "" });
   const mismatch = !!f.confirm && f.password !== f.confirm;
-  const ready = f.household.trim() && f.name.trim() && f.username.trim() && f.password.length >= 4 && f.password === f.confirm;
+  const ready = f.household.trim() && f.name.trim() && f.username.trim() && f.password.length >= 8 && f.password === f.confirm;
   return (
     <Card className="p-4">
       <p className="mb-4 text-sm text-muted-foreground">You&apos;ll be the first parent. Parents set chores, check them and decide when Wi-Fi is allowed.</p>
@@ -91,7 +91,8 @@ function HouseholdStep({ busy, onSubmit }: { busy: boolean; onSubmit: (f: { hous
           <Input id="s-user" className="h-11" autoComplete="username" autoCapitalize="none" spellCheck={false} value={f.username} onChange={e => setF({ ...f, username: e.target.value })} />
           <span className="text-xs text-muted-foreground">Letters, numbers, dots, dashes or underscores.</span></div>
         <div className={field}><Label htmlFor="s-pass">Password</Label>
-          <Input id="s-pass" type="password" className="h-11" autoComplete="new-password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></div>
+          <Input id="s-pass" type="password" className="h-11" autoComplete="new-password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} />
+          <span className="text-xs text-muted-foreground">At least 8 characters.</span></div>
         <div className={field}><Label htmlFor="s-confirm">Password again</Label>
           <Input id="s-confirm" type="password" className="h-11" autoComplete="new-password" aria-invalid={mismatch} value={f.confirm} onChange={e => setF({ ...f, confirm: e.target.value })} />
           {mismatch && <span className="text-xs text-destructive">The passwords don&apos;t match.</span>}</div>
@@ -334,7 +335,7 @@ function VacuumStep({ kids, reload, onError, onBack, onDone }: StepProps) {
           <Card>
             <div className="p-4">
               <h2 className="font-semibold">The vacuum those scripts use</h2>
-              <p className="mb-3 mt-0.5 text-xs text-muted-foreground">Optional. Only checked, never started directly: a busy vacuum isn&apos;t sent out again.</p>
+              <p className="mb-3 mt-0.5 text-xs text-muted-foreground">Optional. Only checked, never started directly: a busy vacuum isn&apos;t sent out again. More than one vacuum? Pick the one each room uses later in Family.</p>
               <EntityPicker list="vacuum" single value={vacuum ? [vacuum] : []} onChange={ids => setVacuum(ids[0] || null)}
                 empty="None chosen: no busy check." placeholder="Search vacuums" />
             </div>

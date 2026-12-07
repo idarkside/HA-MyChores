@@ -9,7 +9,7 @@ services:
     #   context: .
     #   dockerfile: mychores/Dockerfile
     #   args:
-    #     BUILD_FROM: ghcr.io/home-assistant/amd64-base:3.21
+    #     BUILD_FROM: ghcr.io/home-assistant/amd64-base:3.24
     restart: unless-stopped
     ports:
       - "28095:3000"

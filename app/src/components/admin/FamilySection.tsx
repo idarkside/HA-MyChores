@@ -16,7 +16,7 @@ import PcDialog from "./PcDialog";
 
 export interface UnifiWlan { id: string; name: string; enabled: boolean; hidden: boolean }
 
-type Edit = { user_id: number; name: string; username: string; dob: string; unifi_wlan_id: string; unifi_wlan_name: string; ha_entities: string[]; vacuum_entity: string | null; password: string };
+type Edit = { user_id: number; name: string; username: string; dob: string; unifi_wlan_id: string; unifi_wlan_name: string; ha_entities: string[]; vacuum_entity: string | null; vacuum_robot: string | null; password: string };
 
 const field = "grid gap-1.5";
 
@@ -38,7 +38,7 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
     if (!edit) return;
     setBusy(true);
     try {
-      const r = await post("/api/accounts/update", { id: edit.user_id, name: edit.name, username: edit.username, dob: edit.dob || null, unifi_wlan_id: edit.unifi_wlan_id || null, unifi_wlan_name: edit.unifi_wlan_name || null, ...(controlMethod === "homeassistant" ? { ha_entities: edit.ha_entities } : {}), ...(haConnected ? { vacuum_entity: edit.vacuum_entity } : {}) });
+      const r = await post("/api/accounts/update", { id: edit.user_id, name: edit.name, username: edit.username, dob: edit.dob || null, unifi_wlan_id: edit.unifi_wlan_id || null, unifi_wlan_name: edit.unifi_wlan_name || null, ...(controlMethod === "homeassistant" ? { ha_entities: edit.ha_entities } : {}), ...(haConnected ? { vacuum_entity: edit.vacuum_entity, vacuum_robot: edit.vacuum_entity ? edit.vacuum_robot : null } : {}) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't save");
       if (edit.password) {
         const p = await post("/api/accounts/change-password", { user_id: edit.user_id, new_password: edit.password });
@@ -77,7 +77,7 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
   }
 
   const open = (u: User) => {
-    setEdit({ user_id: u.user_id, name: u.name || "", username: u.username, dob: u.dob ? String(u.dob).slice(0, 10) : "", unifi_wlan_id: u.unifi_wlan_id || "", unifi_wlan_name: u.unifi_wlan_name || "", ha_entities: u.ha_entities || [], vacuum_entity: u.vacuum_entity || null, password: "" });
+    setEdit({ user_id: u.user_id, name: u.name || "", username: u.username, dob: u.dob ? String(u.dob).slice(0, 10) : "", unifi_wlan_id: u.unifi_wlan_id || "", unifi_wlan_name: u.unifi_wlan_name || "", ha_entities: u.ha_entities || [], vacuum_entity: u.vacuum_entity || null, vacuum_robot: u.vacuum_robot || null, password: "" });
   };
 
   useEffect(() => {
@@ -165,6 +165,14 @@ export default function FamilySection({ controlMethod, haConnected = false, wlan
                   <EntityPicker list="room" single value={edit.vacuum_entity ? [edit.vacuum_entity] : []}
                     onChange={ids => setEdit({ ...edit, vacuum_entity: ids[0] || null })}
                     empty="Nothing chosen: no vacuum button for this child." placeholder="Search scripts, e.g. clean bedroom" />
+                  {edit.vacuum_entity && (
+                    <>
+                      <p className="mt-2 text-xs text-muted-foreground">The vacuum that script uses, checked so a busy one isn&apos;t sent out. Only needed if you have more than one vacuum.</p>
+                      <EntityPicker list="vacuum" single value={edit.vacuum_robot ? [edit.vacuum_robot] : []}
+                        onChange={ids => setEdit({ ...edit, vacuum_robot: ids[0] || null })}
+                        empty="None chosen: uses the robot vacuum from Settings." placeholder="Search vacuums" />
+                    </>
+                  )}
                 </div>
               )}
               {!users.find(u => u.user_id === edit.user_id)?.is_admin && (() => {

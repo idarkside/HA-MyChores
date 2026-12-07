@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- Logging in is limited: 5 wrong passwords for a username in 15 minutes locks
+  it for up to 15 minutes, and 20 from one address locks that address. The
+  login page says how long to wait.
+- New parent passwords need at least 8 characters (children's still need 4).
+- Each child's room can name the vacuum its script uses, for homes with more
+  than one. The busy check uses it instead of the one in Settings.
+- Next.js 16 and React 19, on Node 26 (Alpine 3.24 base image). Fixes the
+  security advisories in the older Next.js and its image and CSS packages.
+- node-cron 4, web-push 4 and better-sqlite3 13. Unused UI components removed.
+
 ## 0.5.0
 
 - Setup asks whether to switch Wi-Fi with Home Assistant or not at all, for

@@ -97,15 +97,18 @@ export default function Home() {
     nameRef.current = "";
     if (attempts.current++ > 0) { e.reset(); await e.enter(); }
 
-    const request = login(username, password).then(ok => ok === true).catch(() => false);
-    const [ok] = await Promise.all([request, e.load()]);
+    const request = login(username, password).catch(() => "Couldn't log in right now.");
+    const [result] = await Promise.all([request, e.load()]);
 
-    if (ok) {
+    if (result === true) {
       await e.success();
       setAnimDone(true);
     } else {
       loggingIn.current = false;
+      failText.current = result;
       await e.fail();
+      // Some animations write their own line; a lockout or outage must still say so.
+      if (!/isn't right/.test(result) && refs.msg.current) refs.msg.current.textContent = result;
       setBusy(false);
       pwInput.current?.focus();
       pwInput.current?.select();

@@ -28,7 +28,8 @@ The first time you open MyChores it shows a short setup:
 
 1. **Your household:** a name for your household, and your own parent account.
 2. **Children:** a username and password for each child, which they use to log
-   in on their own phone or tablet.
+   in on their own phone or tablet. Children's passwords need 4 characters;
+   parents' need 8.
 3. **Wi-Fi:** switch Wi-Fi with Home Assistant, or **No Wi-Fi, just track
    chores**. With Home Assistant, pick the entities that give each child Wi-Fi.
    Search by name; each entity shows whether it's on or off right now.
@@ -140,7 +141,10 @@ is below), then:
    MyChores never starts it directly; it only checks it first, and says the
    vacuum is busy unless it's docked, idle or paused. You can skip this, but
    then there's no busy check.
-3. The child gets a **Vacuum my room** card with a **Start the vacuum** button
+3. **More than one vacuum** (say one per floor)? Back in **Family > Edit**,
+   pick the vacuum that child's script uses, under their room script. That
+   room is then checked against its own vacuum instead of the one in Settings.
+4. The child gets a **Vacuum my room** card with a **Start the vacuum** button
    and the vacuum's state.
 
 Turn on **Only after chores are done** in Settings to allow it only once the
@@ -327,6 +331,10 @@ A Home Assistant backup that includes the MyChores add-on has all of it.
   **Notifications** after reinstalling the icon.
 - **Forgotten password:** another parent can set a new one under
   **Family > Edit**. Add a second parent account so there's always someone who can.
+- **"Too many wrong passwords":** after 5 wrong passwords for one username in
+  15 minutes, that username is locked for up to 15 minutes, and an address
+  that gets 20 wrong is locked too. Other accounts aren't affected. Restarting
+  the add-on clears it.
 
 ## Without Home Assistant
 

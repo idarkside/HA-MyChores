@@ -54,7 +54,7 @@ code it releases.
 The Dockerfile's build context is the repository root:
 
 ```powershell
-docker build -f mychores/Dockerfile --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.21 -t mychores-addon .
+docker build -f mychores/Dockerfile --build-arg BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.24 -t mychores-addon .
 ```
 
 To try it on a Home Assistant before prebuilt images exist, run
@@ -64,6 +64,8 @@ store's Local add-ons section. The Supervisor builds it on the Home Assistant
 machine.
 
 ## Developing the app
+
+Needs Node.js 22 or later (the add-on image uses Node 26).
 
 ```powershell
 cd app
@@ -90,3 +92,7 @@ folder, so they need nothing else running.
 ```powershell
 npm test
 ```
+
+## Licence
+
+[MIT](LICENSE).

@@ -56,11 +56,12 @@ test.after(async () => {
 
 test("first run: setup creates the household and first parent, once", async t => {
   assert.equal(await setup.setupNeeded(), true);
-  await assert.rejects(setup.runSetup({ household: "  ", name: "Pat", username: "pat", password: "secret1" }), e => e.status === 400);
+  await assert.rejects(setup.runSetup({ household: "  ", name: "Pat", username: "pat", password: "secret12" }), e => e.status === 400);
+  await assert.rejects(setup.runSetup({ household: "Testers", name: "Pat", username: "pat", password: "short12" }), e => e.status === 400 && /8 characters/.test(e.message));
   // Two at once (say, two phones): exactly one wins.
   const results = await Promise.allSettled([
-    setup.runSetup({ household: "  The   Testers ", name: "Pat", username: "pat", password: "secret1" }),
-    setup.runSetup({ household: "Intruders", name: "Eve", username: "eve", password: "secret2" }),
+    setup.runSetup({ household: "  The   Testers ", name: "Pat", username: "pat", password: "secret12" }),
+    setup.runSetup({ household: "Intruders", name: "Eve", username: "eve", password: "secret23" }),
   ]);
   assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
   assert.equal(results.find(r => r.status === "rejected").reason.status, 409);
@@ -68,7 +69,7 @@ test("first run: setup creates the household and first parent, once", async t =>
   const [admins] = await query("SELECT username FROM Users WHERE is_admin = 1");
   assert.equal(admins.length, 1);
   assert.equal(await setup.householdName(), admins[0].username === "pat" ? "The Testers" : "Intruders");
-  await assert.rejects(setup.runSetup({ household: "Again", name: "Late", username: "late", password: "secret3" }), e => e.status === 409);
+  await assert.rejects(setup.runSetup({ household: "Again", name: "Late", username: "late", password: "secret34" }), e => e.status === 409);
 });
 
 test("a child with chores, a schedule and a switch", async t => {

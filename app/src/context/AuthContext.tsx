@@ -23,6 +23,7 @@ export interface User {
   /** Home Assistant entities this child's Wi-Fi switches (parents' list only). */
   ha_entities: string[];
   vacuum_entity: string | null;
+  vacuum_robot: string | null;
   pc?: PcSummary | null;
 }
 
@@ -35,7 +36,8 @@ interface AuthContextType {
   /** The household's timezone (from Home Assistant), for showing times. */
   timeZone: string | undefined;
   /** Resolves true when signed in, false when the details were wrong or the server failed. */
-  login: (username: string, password: string) => Promise<boolean>;
+  // true, or the message to show
+  login: (username: string, password: string) => Promise<true | string>;
   /** Resolves to null on success, otherwise a message to show. */
   register: (username: string, password: string) => Promise<string | null>;
   logout: () => void;
@@ -133,7 +135,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const login = async (username: string, password: string) => {
     try {
       const r = await post("/api/auth/login", { username, password });
-      if (!r.ok) return false;
+      if (!r.ok) return (await r.json().catch(() => ({}))).error || "Couldn't log in right now.";
       const d = await r.json();
       localStorage.setItem(SESSION_EXPIRES_KEY, String(Date.now() + SESSION_TIMEOUT));
       setUser(d.user);
@@ -142,7 +144,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return true;
     } catch (error) {
       console.error("Login error:", error);
-      return false;
+      return "Couldn't reach MyChores. Check your connection.";
     }
   };
 

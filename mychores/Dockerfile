@@ -1,13 +1,14 @@
 # Build from the repo root: docker build -f mychores/Dockerfile .
 
-ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.21
+ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.24
 
 FROM ${BUILD_FROM} AS build
-# python3, make and g++ only if better-sqlite3 has no prebuilt binary for this Node
-RUN apk add --no-cache nodejs npm python3 make g++
+# nodejs-current is Node 26 on Alpine 3.24
+RUN apk add --no-cache nodejs-current npm
 WORKDIR /src
 COPY app/package.json app/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# better-sqlite3 ships prebuilt binaries, so nothing needs compiling
+RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY app/ ./
 # Sub-path for reverse proxies, fixed at build time
 ARG BASE_PATH=""
@@ -16,7 +17,7 @@ RUN npm run build \
  && rm -rf .next/standalone/node_modules/sharp .next/standalone/node_modules/@img
 
 FROM ${BUILD_FROM}
-RUN apk add --no-cache nodejs
+RUN apk add --no-cache nodejs-current
 WORKDIR /app
 COPY --from=build /src/.next/standalone ./
 COPY --from=build /src/.next/static ./.next/static
